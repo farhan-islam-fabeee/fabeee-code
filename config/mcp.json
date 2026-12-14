@@ -2,8 +2,14 @@
   "mcpServers": {
     "probe": {
       "command": "probe",
-      "args": ["mcp", "--timeout", "60"],
-      "env": { "PROBE_MAX_TOKENS": "4000" },
+      "args": [
+        "mcp",
+        "--timeout",
+        "60"
+      ],
+      "env": {
+        "PROBE_MAX_TOKENS": "4000"
+      },
       "exposure": "deferred",
       "toolExposure": {
         "search_code": "direct",
@@ -13,7 +19,9 @@
     },
     "context": {
       "command": "context",
-      "args": ["serve"],
+      "args": [
+        "serve"
+      ],
       "exposure": "direct",
       "description": "Local library docs (Neuledge Context): search_packages, download_package, get_docs"
     },
@@ -21,6 +29,22 @@
       "url": "https://mcp.deepwiki.com/mcp",
       "exposure": "deferred",
       "description": "Docs and Q&A for public GitHub repos (DeepWiki), for libraries the local docs don't cover"
+    },
+    "obscura": {
+      "command": "obscura",
+      "args": [
+        "mcp"
+      ],
+      "env": {
+        "OBSCURA_WEB_SEARCH": "keenable"
+      },
+      "exposure": "deferred",
+      "toolExposure": {
+        "web_search": "direct",
+        "browser_navigate": "direct",
+        "browser_markdown": "direct"
+      },
+      "description": "Web search (Keenable) and a headless browser (Obscura): search, open pages, read them as markdown"
     }
   }
 }

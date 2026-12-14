@@ -68,6 +68,7 @@ These findings come from pi's docs and pi.dev package pages, read between 2026-1
 | [GitMCP](https://github.com/idosal/git-mcp) | Not adopted | Free. The generic `gitmcp.io/docs` endpoint works for many repos, but it reads the latest docs only (no version selection) and the model must name the right `owner/repo` each call. |
 | [Serena](https://github.com/oraios/serena) | Large repos only | Symbol-level reads and edits. Overlaps pi-lens. |
 | Playwright MCP | Frontend projects only | Set `deferred` exposure in the project config |
+| [Obscura](https://github.com/h4ckf0r0day/obscura) | Adopted (2026-12-15) | Rust headless browser (Apache-2.0, `brew install obscura`, v0.2.9) with a built-in MCP server (`obscura mcp`). Web search through its `web_search` tool, enabled by `OBSCURA_WEB_SEARCH=keenable` (queries go to the Keenable API, rate-limited per IP); pages are opened and read locally (`browser_navigate`, `browser_markdown`). Deferred exposure except `web_search`, `browser_navigate`, `browser_markdown`. |
 | Filesystem, GitHub, memory MCPs | Rejected | They duplicate built-ins or `gh`, or bloat the prompt |
 
 ## Cloud caching (OpenRouter docs, 2026-10-16)

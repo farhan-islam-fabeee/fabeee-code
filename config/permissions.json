@@ -51,7 +51,12 @@
       "git branch -D *": "ask", "git branch -d *": "ask", "find * -delete*": "ask"
     },
 
-    "mcp": { "*": "ask", "probe": "allow", "context": "allow", "deepwiki": "allow" },
+    "mcp": {
+      "*": "ask", "probe": "allow", "context": "allow", "deepwiki": "allow", "obscura": "allow",
+      "mcp__obscura__browser_click": "ask", "mcp__obscura__browser_fill": "ask", "mcp__obscura__browser_fill_form": "ask",
+      "mcp__obscura__browser_type": "ask", "mcp__obscura__browser_press_key": "ask", "mcp__obscura__browser_select_option": "ask",
+      "mcp__obscura__browser_evaluate": "ask", "mcp__obscura__browser_set_cookie": "ask", "mcp__obscura__browser_set_storage_state": "ask"
+    },
     "skill": { "*": "allow" }
   }
 }

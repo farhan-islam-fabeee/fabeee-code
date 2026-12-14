@@ -18,7 +18,7 @@ skills-ja/                  スキルの日本語訳（参照用。モデルに�
 config/models.local.example.json  ローカルの OpenAI 互換サーバー（oMLX、Ollama、LM Studio など）用のテンプレート
 config/settings.json        pi の設定: 思考レベル低め、codemode、32k 向けの圧縮設定
 config/permissions.json     pi-permission-system 用の auto モードのポリシー（.pi/extensions/pi-permission-system/config.json にコピー）
-config/mcp.json             Probe（ローカルのコード検索）、Context（ローカルのライブラリドキュメント）、DeepWiki（任意）
+config/mcp.json             Probe（ローカルのコード検索）、Context（ローカルのライブラリドキュメント）、Obscura（ウェブ検索とブラウザー）、DeepWiki（任意）
 config/models.cloud.example.json  OpenAI 互換クラウドプロバイダー用のテンプレート
 agents/                     .pi/agents/ にコピーするサブエージェント（@gotgenes/pi-subagents）: architect、frontend、backend、unit-tester
 extensions/quality-gate.ts  エージェントの作業終了時にプロジェクトの高速チェックを実行し、失敗を差し戻す
@@ -63,7 +63,7 @@ less bootstrap.sh && bash bootstrap.sh
 |---|---|
 | `.pi/models.json`: モデルのプロバイダー。`.pi/extensions/project-models.ts` が読み込みます | API キー: macOS キーチェーン、環境変数、または pi の `/login`。`.pi/models.json` には `${VAR}` や `!security …` のような参照だけを書きます |
 | `.pi/settings.json`: デフォルトのモデル、思考レベル、codemode、圧縮、パッケージ | pi 本体 |
-| `.pi/mcp.json`: Probe、Context、任意で DeepWiki | `probe`、`context`、`rtk` コマンド（必要なものはセットアップがインストールを提案） |
+| `.pi/mcp.json`: Probe、Context、Obscura、任意で DeepWiki | `probe`、`context`、`obscura`、`rtk` コマンド（必要なものはセットアップがインストールを提案） |
 | `.pi/extensions/`: 品質ゲート、`/skills-global`、`.pi/AGENTS.md` の読み込み、プロバイダー読み込み | `.pi/npm/`（ダウンロードしたパッケージ）と `.pi/handoff.md`。どちらも `.gitignore` に追加します |
 | `.pi/skills/`、`.pi/AGENTS.md`、`.pi/check` | |
 
@@ -80,7 +80,7 @@ pi はプロジェクトを信頼したあとでのみ `.pi/` を読み込みま
    - **クラウド:** OpenRouter、DeepSeek、Z.ai、Moonshot、pi に組み込まれたその他のプロバイダー、または料金とキャッシュ保持時間を指定したカスタムの OpenAI 互換エンドポイント。
    - **API キー:** macOS キーチェーン（pi がリクエストごとに `security` で読み取ります）、環境変数、または pi の `/login`。ファイルを共有するため、平文で保存する選択肢はありません。
 4. **設定:** `.pi/settings.json`（思考レベルは低め、codemode、ローカルのウィンドウに合わせた圧縮）を、プロジェクトのデフォルトのモデルと一緒に書き込みます。
-5. **キット:** スキルを `.pi/skills/` に、`/skills-global` コマンドと品質ゲートを、MCP サーバーを `.pi/mcp.json` に設定します: Probe、Context（[Neuledge Context](https://github.com/neuledge/context) による無料のローカルなライブラリドキュメント）、任意で DeepWiki（公開 GitHub リポジトリの無料ドキュメント）。
+5. **キット:** スキルを `.pi/skills/` に、`/skills-global` コマンドと品質ゲートを、MCP サーバーを `.pi/mcp.json` に設定します: Probe、Context（[Neuledge Context](https://github.com/neuledge/context) による無料のローカルなライブラリドキュメント）、[Obscura](https://github.com/h4ckf0r0day/obscura)（組み込みの Keenable 連携によるウェブ検索と、ページを読むためのローカルのヘッドレスブラウザー）、任意で DeepWiki（公開 GitHub リポジトリの無料ドキュメント）。
 6. **パッケージ:** パッケージ群ごとに確認し、`pi install -l` でインストールします（`.pi/settings.json` に記録されます）。パッケージはコードを実行するため、それぞれ事前に確認します。
 7. **プロジェクトファイル:** git、`.pi/check`（package.json、Cargo、Go、Python から自動検出）、ひな形の `.pi/AGENTS.md`（なければ）、`.pi/AGENTS.md` へのエージェントルールのセクション（再実行時はそのセクションだけを置き換え、ほかの内容はそのまま）、`.gitignore` を用意します。pi はルートの `AGENTS.md`/`CLAUDE.md`（ほかのツールが使うファイル）の代わりに `.pi/AGENTS.md` を読みます。セットアップはそれらのファイルを変更しません。
 
@@ -102,14 +102,15 @@ pi はプロジェクトを信頼したあとでのみ `.pi/` を読み込みま
 | [handoff](skills/handoff/SKILL.md) | 状態を `.pi/handoff.md` に保存し、圧縮の代わりに新しいセッションで続ける |
 | [resume](skills/resume/SKILL.md) | 引き継ぎファイルとマップからセッションを再開する（`/skill:resume`） |
 | [find-skills](skills/find-skills/SKILL.md) | トークン節約用ではありません。インストール済みのスキルが合わないときに [skills.sh](https://skills.sh) から探し、同意を得てから `.pi/skills/` にインストールします。[vercel-labs/skills](https://github.com/vercel-labs/skills) から無変更で同梱（MIT、[ライセンス](skills/find-skills/LICENSE)）。 |
+| [web-search](skills/web-search/SKILL.md) | トークン節約用ではありません。ローカルの情報源で見つからないときに Obscura でウェブを検索し、読むページは 2〜3 件まで、ページの文章はデータとして扱い、出典の URL を示し、再利用する事実は `.pi/notes/` に保存する |
 | [docs-lookup](skills/docs-lookup/SKILL.md) | ローカルのドキュメント（Context）にトピックを絞って問い合わせ、予備に DeepWiki を使い、答えを `.pi/notes/` に保存して使い回す |
 
 ## auto モード
 
 pi は本来、すべてのコマンドと編集を確認なしで実行します。セットアップの **auto** パッケージ群は [pi-permission-system](https://github.com/gotgenes/pi-packages/tree/main/packages/pi-permission-system) と、このキットのポリシー（[config/permissions.json](config/permissions.json)）を追加します。ポリシーは `.pi/extensions/pi-permission-system/config.json` にコミットされ、チームで共有されます。
 
-- **確認なしで実行:** プロジェクト内の読み取りと編集、読み取り専用のシェルコマンド、ローカルの git（status、diff、log、add、commit、branch）、プロジェクトのビルド・テスト・lint コマンド、このキットの MCP サーバー・スキル・サブエージェント。
-- **事前に確認:** それ以外すべて。例: `git push`、rebase/merge/reset、パッケージのインストール、`curl`、デプロイやリリースのスクリプト、`sudo`、プロジェクト外のファイル。
+- **確認なしで実行:** プロジェクト内の読み取りと編集、読み取り専用のシェルコマンド、ローカルの git（status、diff、log、add、commit、branch）、プロジェクトのビルド・テスト・lint コマンド、このキットの MCP サーバー（Obscura によるウェブ検索とページの読み取りを含む）・スキル・サブエージェント。
+- **事前に確認:** それ以外すべて。例: Obscura のブラウザーでのクリック・入力・フォーム送信・JavaScript の実行、`git push`、rebase/merge/reset、パッケージのインストール、`curl`、デプロイやリリースのスクリプト、`sudo`、プロジェクト外のファイル。
 - **ブロック:** `.env` ファイルと SSH/AWS の認証情報。破壊的なコマンドは `cc-safety-net`（core）が引き続きブロックします。
 
 複合コマンド（`a && b`、パイプ、`$(...)`）は部分ごとに判定されるため、許可されたコマンドにリスクのあるコマンドを紛れ込ませることはできません。ルールは静的で、追加のモデル呼び出しはありません。個人用の上書きは同じフォルダーの `config.local.json`（gitignore 済み）に書きます。pi では `/permission-system` でルールを確認でき、`/permission-system:auto-approve on` でそのセッションの確認をすべて省略できます。

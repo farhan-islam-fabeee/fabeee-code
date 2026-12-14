@@ -255,6 +255,14 @@ ensure_context() {
   else warn "$(t context_later)"; fi
 }
 
+# ---------- obscura (headless browser + web search for the MCP server) ----------
+ensure_obscura() {
+  command -v obscura >/dev/null 2>&1 && return
+  if ! confirm "$(t obscura_install_q)" y; then warn "$(t obscura_later)"; return; fi
+  if command -v brew >/dev/null 2>&1; then run brew install obscura || warn "$(t obscura_later)"
+  else warn "$(t obscura_later)"; fi
+}
+
 # ---------- existing project setup: only prepare this machine ----------
 # A teammate cloned a project that is already set up. Everything shared is in the repo; what each
 # person still needs is pi (step 2), their own API keys and the probe binary.
@@ -278,6 +286,7 @@ machine_setup() {
   if [[ -n $def ]] && ! cfg has-provider "$MODELS" "$def" 2>/dev/null; then info "$(t builtin_key_hint "$def" "$def")"; fi
   grep -qs 'pi-rtk-optimizer' "$SETTINGS" && ensure_rtk
   grep -qs '"context"' "$PI_PROJECT/mcp.json" && ensure_context
+  grep -qs '"obscura"' "$PI_PROJECT/mcp.json" && ensure_obscura
   if grep -qs '"probe"' "$PI_PROJECT/mcp.json" && ! command -v probe >/dev/null 2>&1; then
     confirm "$(t probe_install_q)" y && run npm install -g @probelabs/probe@latest
   fi
@@ -465,6 +474,7 @@ if confirm "$(t probe_q)" y; then
 fi
 if confirm "$(t context_q)" y; then servers+=(context); ensure_context; fi
 confirm "$(t deepwiki_q)" n && servers+=(deepwiki)
+if confirm "$(t obscura_q)" y; then servers+=(obscura); ensure_obscura; fi
 if [ "${#servers[@]}" -gt 0 ]; then cfg merge-mcp "$PI_PROJECT/mcp.json" "$KIT/config/mcp.json" "${servers[@]}"; fi
 
 # ---------- 6. packages ----------
