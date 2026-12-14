@@ -19,6 +19,7 @@ config/models.local.example.json  ローカルの OpenAI 互換サーバー（oM
 config/settings.json        pi の設定: 思考レベル低め、codemode、32k 向けの圧縮設定
 config/mcp.json             Probe（ローカルのコード検索）、Context（ローカルのライブラリドキュメント）、DeepWiki（任意）
 config/models.cloud.example.json  OpenAI 互換クラウドプロバイダー用のテンプレート
+agents/                     .pi/agents/ にコピーする pi-subagents のエージェント: architect、frontend、backend、unit-tester
 extensions/quality-gate.ts  エージェントの作業終了時にプロジェクトの高速チェックを実行し、失敗を差し戻す
 extensions/skills-global.ts pi の /skills-global コマンド: 選んだプロジェクトのスキルを ~/.pi/agent/skills にコピー
 extensions/pi-agents-md.ts  pi がルートの AGENTS.md/CLAUDE.md（ほかのツールも読むファイル）の代わりに .pi/AGENTS.md を読むようにする
@@ -100,6 +101,19 @@ pi はプロジェクトを信頼したあとでのみ `.pi/` を読み込みま
 | [handoff](skills/handoff/SKILL.md) | 状態を `.pi/handoff.md` に保存し、圧縮の代わりに新しいセッションで続ける |
 | [resume](skills/resume/SKILL.md) | 引き継ぎファイルとマップからセッションを再開する（`/skill:resume`） |
 | [docs-lookup](skills/docs-lookup/SKILL.md) | ローカルのドキュメント（Context）にトピックを絞って問い合わせ、予備に DeepWiki を使い、答えを `.pi/notes/` に保存して使い回す |
+
+## エージェント
+
+「on demand」のパッケージ群（`pi-subagents` を含む）をインストールすると、セットアップが 4 つのエージェントをプロジェクトの `.pi/agents/` にコピーします。pi-subagents の組み込みエージェント（`scout`、`worker`、`reviewer` など）と並んで使えます。「architect で X を設計して、frontend と backend で実装し、unit-tester でテストして」のように名前で頼みます。
+
+| エージェント | 役割 | 書き込む範囲 |
+|---|---|---|
+| [architect](agents/architect.md) | 変更を設計する: 方針、ファイルごとの計画、インターフェース、リスク、テスト計画 | `design.md` のみ |
+| [frontend](agents/frontend.md) | プロジェクトのフロントエンドの書き方に合わせて UI を実装する | フロントエンドのコード |
+| [backend](agents/backend.md) | API、ロジック、データアクセス、マイグレーションを実装する | バックエンドのコード |
+| [unit-tester](agents/unit-tester.md) | プロジェクトのテストフレームワークで単体テストを書いて実行する。コードの不具合は直さずに報告する | テストファイル |
+
+どのエージェントもプロジェクトの `.pi/AGENTS.md` に従い、`.pi/settings.json` の `subagents.agentOverrides.<name>.model` で指定しない限り、セッションと同じモデルを使います。エージェントは `.pi/agents/` で編集・追加できます（YAML ヘッダー付きの Markdown）。
 
 ## 現状
 

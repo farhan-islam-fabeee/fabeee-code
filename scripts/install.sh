@@ -6,9 +6,10 @@
 #   ./scripts/install.sh context [project]          rules section in .pi/AGENTS.md, extension that makes pi read it
 #   ./scripts/install.sh models [project]           extension that loads .pi/models.json (project model providers)
 #   ./scripts/install.sh extension [project]        quality gate -> .pi/extensions/
+#   ./scripts/install.sh agents [project]           agents/*.md -> .pi/agents/ (pi-subagents: architect, frontend, ...)
 #   ./scripts/install.sh mcp [project]              config/mcp.json -> .pi/mcp.json (only if absent)
 #   ./scripts/install.sh packages <tier> [project]  pi install -l the packages in a tier (see tiers below)
-#   ./scripts/install.sh all [project]              skills + context + models + extension + mcp (no packages)
+#   ./scripts/install.sh all [project]              skills + context + models + extension + agents + mcp (no packages)
 #
 # Set DRY_RUN=1 to print actions without doing them. Messages follow FABEEE_CODE_LANG (en, ja, ko, bn).
 
@@ -89,6 +90,18 @@ install_models() {
   add_extension "$(project_dir "${1:-}")" project-models.ts
 }
 
+install_agents() {
+  local project target names=()
+  project=$(project_dir "${1:-}")
+  target="$project/.pi/agents"
+  run mkdir -p "$target"
+  for f in "$ROOT"/agents/*.md; do
+    run cp "$f" "$target/"
+    names+=("$(basename "$f" .md)")
+  done
+  say inst_agents_list "$(printf '%s, ' "${names[@]}" | sed 's/, $//')"
+}
+
 install_extension() {
   add_extension "$(project_dir "${1:-}")" quality-gate.ts
   say inst_ext_done
@@ -142,8 +155,9 @@ case "${1:-}" in
   context) install_context "${2:-}" ;;
   models) install_models "${2:-}" ;;
   extension) install_extension "${2:-}" ;;
+  agents) install_agents "${2:-}" ;;
   mcp) install_mcp "${2:-}" ;;
   packages) install_packages "${2:-}" "${3:-}" ;;
-  all) install_skills "${2:-}"; install_context "${2:-}"; install_models "${2:-}"; install_extension "${2:-}"; install_mcp "${2:-}" ;;
+  all) install_skills "${2:-}"; install_context "${2:-}"; install_models "${2:-}"; install_extension "${2:-}"; install_agents "${2:-}"; install_mcp "${2:-}" ;;
   *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

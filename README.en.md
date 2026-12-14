@@ -19,6 +19,7 @@ config/models.local.example.json  template for a local OpenAI-compatible server 
 config/settings.json        pi settings: low thinking, codemode, compaction sized for 32k
 config/mcp.json             Probe (local code search), Context (local library docs), DeepWiki (optional)
 config/models.cloud.example.json  template for any OpenAI-compatible cloud provider
+agents/                     pi-subagents agents copied to .pi/agents/: architect, frontend, backend, unit-tester
 extensions/quality-gate.ts  runs the project's fast check when the agent finishes and feeds failures back
 extensions/skills-global.ts /skills-global pi command: copies chosen project skills to ~/.pi/agent/skills
 extensions/pi-agents-md.ts  makes pi read .pi/AGENTS.md instead of the root AGENTS.md/CLAUDE.md other harnesses use
@@ -100,6 +101,19 @@ Skills are installed per project in `.pi/skills/`. To make one available everywh
 | [handoff](skills/handoff/SKILL.md) | Saving state to `.pi/handoff.md` and starting a fresh session instead of compacting |
 | [resume](skills/resume/SKILL.md) | Starting a session from the handoff file and map (`/skill:resume`) |
 | [docs-lookup](skills/docs-lookup/SKILL.md) | Querying local docs (Context) for one narrow topic, DeepWiki as a fallback, and caching the answer in `.pi/notes/` |
+
+## Agents
+
+With the on-demand tier (which installs `pi-subagents`), setup copies four agents into the project's `.pi/agents/`, next to pi-subagents' built-ins (`scout`, `worker`, `reviewer`, …). Ask for them by name, for example "use architect to design X, then frontend and backend to build it, then unit-tester".
+
+| Agent | Does | Writes |
+|---|---|---|
+| [architect](agents/architect.md) | Designs a change: approach, file-by-file plan, interfaces, risks, test plan | only `design.md` |
+| [frontend](agents/frontend.md) | Implements UI changes in the project's frontend style | frontend code |
+| [backend](agents/backend.md) | Implements APIs, logic, data access and migrations | backend code |
+| [unit-tester](agents/unit-tester.md) | Writes and runs unit tests with the project's framework; reports bugs instead of fixing code | test files |
+
+They all follow the project's `.pi/AGENTS.md` and use your session's model unless `subagents.agentOverrides.<name>.model` in `.pi/settings.json` says otherwise. Edit or add agents in `.pi/agents/` (Markdown with a YAML header).
 
 ## Status
 

@@ -481,6 +481,8 @@ offer_tier core y "$(t tier_core)"
 [[ $INSTALLED_PKGS == *core* ]] && ensure_rtk
 offer_tier tokens y "$(t tier_tokens)"
 offer_tier ondemand y "$(t tier_ondemand)"
+# The kit's agents (architect, frontend, backend, unit-tester) run on pi-subagents from this tier.
+[[ $INSTALLED_PKGS == *ondemand* ]] && "$KIT/scripts/install.sh" agents "$PROJECT"
 if [[ $USE_CLOUD == 1 ]]; then
   [[ $USE_LOCAL == 1 ]] && note "$(t context_diet_note)"
   offer_tier cloud y "$(t tier_cloud)"
