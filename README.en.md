@@ -17,6 +17,7 @@ context/AGENTS.md           agent rules added as a section of the project's AGEN
 skills-ja/                  Japanese translations, kept for reference (they cost 13–71% more tokens depending on the model; see docs/research.md)
 config/models.local.example.json  template for a local OpenAI-compatible server (oMLX, Ollama, LM Studio, …)
 config/settings.json        pi settings: low thinking, codemode, compaction sized for 32k
+config/permissions.json     auto-mode policy for pi-permission-system (copied to .pi/extensions/pi-permission-system/config.json)
 config/mcp.json             Probe (local code search), Context (local library docs), DeepWiki (optional)
 config/models.cloud.example.json  template for any OpenAI-compatible cloud provider
 agents/                     pi-subagents agents copied to .pi/agents/: architect, frontend, backend, unit-tester
@@ -102,6 +103,16 @@ Skills are installed per project in `.pi/skills/`. To make one available everywh
 | [resume](skills/resume/SKILL.md) | Starting a session from the handoff file and map (`/skill:resume`) |
 | [find-skills](skills/find-skills/SKILL.md) | Not a token saver: when no installed skill fits the task, searches [skills.sh](https://skills.sh) for one and offers to install it into `.pi/skills/`. Vendored unchanged from [vercel-labs/skills](https://github.com/vercel-labs/skills) (MIT, [license](skills/find-skills/LICENSE)). |
 | [docs-lookup](skills/docs-lookup/SKILL.md) | Querying local docs (Context) for one narrow topic, DeepWiki as a fallback, and caching the answer in `.pi/notes/` |
+
+## Auto mode
+
+pi itself runs every command and edit without asking. Setup's **auto** tier adds [pi-permission-system](https://github.com/gotgenes/pi-packages/tree/main/packages/pi-permission-system) with the kit's policy ([config/permissions.json](config/permissions.json)), committed in `.pi/extensions/pi-permission-system/config.json` so the team shares it:
+
+- **Runs without asking:** reading and editing inside the project; read-only shell commands; local git (status, diff, log, add, commit, branch); the project's build, test and lint commands; the kit's MCP servers, skills and subagents.
+- **Asks first:** everything else, for example `git push`, rebase/merge/reset, installing packages, `curl`, deploy and release scripts, `sudo`, and anything outside the project.
+- **Blocked:** `.env` files and SSH/AWS credentials. `cc-safety-net` (core tier) still blocks destructive commands.
+
+Each part of a compound command (`a && b`, pipes, `$(...)`) is checked on its own, so an allowed command can't carry a risky one along. Rules are static, with no extra model calls. Put personal overrides in `config.local.json` next to it (gitignored). In pi, `/permission-system` shows the rules, and `/permission-system:auto-approve on` turns off all prompts for the current session.
 
 ## Agents
 

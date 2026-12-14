@@ -17,6 +17,7 @@ context/AGENTS.md           プロジェクトの AGENTS.md に追加するエ�
 skills-ja/                  スキルの日本語訳（参照用。モデルによってトークンが 13〜71% 増えます。docs/research.md を参照）
 config/models.local.example.json  ローカルの OpenAI 互換サーバー（oMLX、Ollama、LM Studio など）用のテンプレート
 config/settings.json        pi の設定: 思考レベル低め、codemode、32k 向けの圧縮設定
+config/permissions.json     pi-permission-system 用の auto モードのポリシー（.pi/extensions/pi-permission-system/config.json にコピー）
 config/mcp.json             Probe（ローカルのコード検索）、Context（ローカルのライブラリドキュメント）、DeepWiki（任意）
 config/models.cloud.example.json  OpenAI 互換クラウドプロバイダー用のテンプレート
 agents/                     .pi/agents/ にコピーする pi-subagents のエージェント: architect、frontend、backend、unit-tester
@@ -102,6 +103,16 @@ pi はプロジェクトを信頼したあとでのみ `.pi/` を読み込みま
 | [resume](skills/resume/SKILL.md) | 引き継ぎファイルとマップからセッションを再開する（`/skill:resume`） |
 | [find-skills](skills/find-skills/SKILL.md) | トークン節約用ではありません。インストール済みのスキルが合わないときに [skills.sh](https://skills.sh) から探し、同意を得てから `.pi/skills/` にインストールします。[vercel-labs/skills](https://github.com/vercel-labs/skills) から無変更で同梱（MIT、[ライセンス](skills/find-skills/LICENSE)）。 |
 | [docs-lookup](skills/docs-lookup/SKILL.md) | ローカルのドキュメント（Context）にトピックを絞って問い合わせ、予備に DeepWiki を使い、答えを `.pi/notes/` に保存して使い回す |
+
+## auto モード
+
+pi は本来、すべてのコマンドと編集を確認なしで実行します。セットアップの **auto** パッケージ群は [pi-permission-system](https://github.com/gotgenes/pi-packages/tree/main/packages/pi-permission-system) と、このキットのポリシー（[config/permissions.json](config/permissions.json)）を追加します。ポリシーは `.pi/extensions/pi-permission-system/config.json` にコミットされ、チームで共有されます。
+
+- **確認なしで実行:** プロジェクト内の読み取りと編集、読み取り専用のシェルコマンド、ローカルの git（status、diff、log、add、commit、branch）、プロジェクトのビルド・テスト・lint コマンド、このキットの MCP サーバー・スキル・サブエージェント。
+- **事前に確認:** それ以外すべて。例: `git push`、rebase/merge/reset、パッケージのインストール、`curl`、デプロイやリリースのスクリプト、`sudo`、プロジェクト外のファイル。
+- **ブロック:** `.env` ファイルと SSH/AWS の認証情報。破壊的なコマンドは `cc-safety-net`（core）が引き続きブロックします。
+
+複合コマンド（`a && b`、パイプ、`$(...)`）は部分ごとに判定されるため、許可されたコマンドにリスクのあるコマンドを紛れ込ませることはできません。ルールは静的で、追加のモデル呼び出しはありません。個人用の上書きは同じフォルダーの `config.local.json`（gitignore 済み）に書きます。pi では `/permission-system` でルールを確認でき、`/permission-system:auto-approve on` でそのセッションの確認をすべて省略できます。
 
 ## エージェント
 

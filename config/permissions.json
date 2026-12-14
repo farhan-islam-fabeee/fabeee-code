@@ -1,0 +1,57 @@
+{
+  "$schema": "https://raw.githubusercontent.com/gotgenes/pi-packages/main/packages/pi-permission-system/schemas/permissions.schema.json",
+  "permissionReviewLog": true,
+  "permission": {
+    "*": "allow",
+
+    "path": {
+      "*": "allow",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "*.env.example": "allow",
+      "*.env.sample": "allow",
+      "~/.ssh/*": "deny",
+      "~/.aws/*": "deny",
+      "~/.pi/agent/auth.json": "deny"
+    },
+    "external_directory": { "*": "ask" },
+
+    "bash": {
+      "*": "ask",
+
+      "cat *": "allow", "head *": "allow", "tail *": "allow", "less *": "allow", "wc *": "allow",
+      "ls *": "allow", "tree *": "allow", "pwd": "allow", "echo *": "allow", "which *": "allow",
+      "stat *": "allow", "file *": "allow", "diff *": "allow", "sort *": "allow", "uniq *": "allow",
+      "cut *": "allow", "tr *": "allow", "basename *": "allow", "dirname *": "allow", "realpath *": "allow",
+      "grep *": "allow", "rg *": "allow", "fd *": "allow", "find *": "allow", "jq *": "allow",
+      "mkdir *": "allow", "touch *": "allow",
+
+      "git status *": "allow", "git diff *": "allow", "git log *": "allow", "git show *": "allow",
+      "git branch *": "allow", "git blame *": "allow", "git rev-parse *": "allow", "git ls-files *": "allow",
+      "git grep *": "allow", "git stash list *": "allow", "git remote -v": "allow",
+      "git add *": "allow", "git commit *": "allow", "git switch *": "allow", "git checkout -b *": "allow",
+      "git restore --staged *": "allow",
+
+      "npm test *": "allow", "npm run *": "allow", "npx tsc *": "allow", "npx eslint *": "allow",
+      "npx prettier *": "allow", "npx vitest *": "allow", "npx jest *": "allow",
+      "pnpm test *": "allow", "pnpm run *": "allow", "pnpm lint *": "allow", "pnpm typecheck *": "allow",
+      "yarn test *": "allow", "yarn run *": "allow", "yarn lint *": "allow",
+      "bun test *": "allow", "bun run *": "allow",
+      "pytest *": "allow", "python -m pytest *": "allow", "python3 -m pytest *": "allow",
+      "python3 -m compileall *": "allow", "ruff *": "allow", "mypy *": "allow",
+      "cargo check *": "allow", "cargo build *": "allow", "cargo test *": "allow", "cargo clippy *": "allow",
+      "cargo fmt *": "allow", "go build *": "allow", "go test *": "allow", "go vet *": "allow", "gofmt *": "allow",
+      "make test *": "allow", "make lint *": "allow", "make check *": "allow", "make build *": "allow",
+      "rtk *": "allow", "probe *": "allow",
+
+      "npm run deploy*": "ask", "npm run release*": "ask", "npm run publish*": "ask",
+      "pnpm run deploy*": "ask", "pnpm run release*": "ask", "yarn run deploy*": "ask", "bun run deploy*": "ask",
+      "git push *": "ask", "git reset --hard *": "ask", "git clean *": "ask", "git checkout -- *": "ask",
+      "git rebase *": "ask", "git merge *": "ask",
+      "git branch -D *": "ask", "git branch -d *": "ask", "find * -delete*": "ask"
+    },
+
+    "mcp": { "*": "ask", "probe": "allow", "context": "allow", "deepwiki": "allow" },
+    "skill": { "*": "allow" }
+  }
+}

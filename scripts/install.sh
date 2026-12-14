@@ -8,6 +8,7 @@
 #   ./scripts/install.sh extension [project]        quality gate -> .pi/extensions/
 #   ./scripts/install.sh agents [project]           agents/*.md -> .pi/agents/ (pi-subagents: architect, frontend, ...)
 #   ./scripts/install.sh mcp [project]              config/mcp.json -> .pi/mcp.json (only if absent)
+#   ./scripts/install.sh permissions [project]      auto-mode policy -> .pi/extensions/pi-permission-system/config.json (only if absent)
 #   ./scripts/install.sh packages <tier> [project]  pi install -l the packages in a tier (see tiers below)
 #   ./scripts/install.sh all [project]              skills + context + models + extension + agents + mcp (no packages)
 #
@@ -26,6 +27,7 @@ ondemand=(@narumitw/pi-plan-mode pi-simplify pi-subagents)
 tuning=(pi-context-view)
 cloud=(pi-cache-optimizer pi-context-diet)
 ab=(pi-hashline-edit-pro)
+auto=(@gotgenes/pi-permission-system)
 
 run() {
   if [[ "${DRY_RUN:-0}" == "1" ]]; then echo "+ $*"; else "$@"; fi
@@ -120,11 +122,21 @@ install_mcp() {
   command -v probe >/dev/null || say inst_probe_missing
 }
 
+install_permissions() {
+  # Read by pi-permission-system; a folder without index.ts, so pi doesn't load it as an extension.
+  local file
+  file="$(project_dir "${1:-}")/.pi/extensions/pi-permission-system/config.json"
+  if [[ -e $file ]]; then say inst_perm_exists "$file"; return; fi
+  run mkdir -p "$(dirname "$file")"
+  run cp "$ROOT/config/permissions.json" "$file"
+  say inst_perm_done "$file"
+}
+
 install_packages() {
   local tier="${1:-}" project
   project=$(project_dir "${2:-}")
   case "$tier" in
-    core|tokens|ondemand|tuning|cloud|ab) ;;
+    core|tokens|ondemand|tuning|cloud|ab|auto) ;;
     *) say inst_pkg_usage "$0" >&2; exit 2 ;;
   esac
   # tier is validated above; eval keeps this working on macOS's bash 3.2 (no namerefs)
@@ -156,6 +168,7 @@ case "${1:-}" in
   models) install_models "${2:-}" ;;
   extension) install_extension "${2:-}" ;;
   agents) install_agents "${2:-}" ;;
+  permissions) install_permissions "${2:-}" ;;
   mcp) install_mcp "${2:-}" ;;
   packages) install_packages "${2:-}" "${3:-}" ;;
   all) install_skills "${2:-}"; install_context "${2:-}"; install_models "${2:-}"; install_extension "${2:-}"; install_agents "${2:-}"; install_mcp "${2:-}" ;;

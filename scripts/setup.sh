@@ -479,6 +479,8 @@ offer_tier() { # offer_tier TIER DEFAULT "question"
 }
 offer_tier core y "$(t tier_core)"
 [[ $INSTALLED_PKGS == *core* ]] && ensure_rtk
+offer_tier auto y "$(t tier_auto)"
+[[ $INSTALLED_PKGS == *auto* ]] && "$KIT/scripts/install.sh" permissions "$PROJECT"
 offer_tier tokens y "$(t tier_tokens)"
 offer_tier ondemand y "$(t tier_ondemand)"
 # The kit's agents (architect, frontend, backend, unit-tester) run on pi-subagents from this tier.
@@ -518,7 +520,7 @@ fi
 "$KIT/scripts/install.sh" context "$PROJECT"
 
 # Per-person files stay out of git: the handoff note and the downloaded packages.
-for entry in .pi/handoff.md .pi/npm/ .pi/git/; do
+for entry in .pi/handoff.md .pi/npm/ .pi/git/ .pi/extensions/pi-permission-system/config.local.json; do
   if ! grep -qxF "$entry" .gitignore 2>/dev/null; then
     if [[ $DRY_RUN == 1 ]]; then run "$(t gitignore_dry "$entry")"
     else printf '%s\n' "$entry" >> .gitignore; ok "$(t gitignore_added "$entry")"; fi
@@ -542,6 +544,7 @@ next "$(t next_map)"
 next "$(t next_mcp)"
 [[ $INSTALLED_PKGS == *core* ]] && next "$(t next_rtk)"
 [[ $INSTALLED_PKGS == *tokens* ]] && next "$(t next_caveman)"
+[[ $INSTALLED_PKGS == *auto* ]] && next "$(t next_auto)"
 next "$(t next_commit)"
 info "   $(t next_team)"
 if [[ $LOCAL_BACKEND == omlx ]]; then
