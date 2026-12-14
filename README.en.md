@@ -108,7 +108,7 @@ With the on-demand tier (which installs `pi-subagents`), setup copies four agent
 
 | Agent | Does | Writes |
 |---|---|---|
-| [architect](agents/architect.md) | Designs a change: approach, file-by-file plan, interfaces, risks, test plan | only `design.md` |
+| [architect](agents/architect.md) | Designs a change as atomic, modular slices (one responsibility, small interface, mergeable and revertable on its own, in build order), plus approach, risks and a test plan per slice | only `design.md` |
 | [frontend](agents/frontend.md) | Implements UI changes in the project's frontend style | frontend code |
 | [backend](agents/backend.md) | Implements APIs, logic, data access and migrations | backend code |
 | [unit-tester](agents/unit-tester.md) | Writes and runs unit tests with the project's framework; reports bugs instead of fixing code | test files |
