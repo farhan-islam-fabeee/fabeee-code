@@ -201,5 +201,6 @@ inst_probe_missing=참고: 'probe'가 PATH에 없습니다. npm install -g @prob
 inst_pkg_usage=사용법: %s packages core|tokens|ondemand|tuning|cloud|ab
 inst_pkg_warn=pi 패키지는 코드를 실행합니다. 설치하기 전에 각 소스를 확인하세요.
 inst_pkg_skip=  이미 설치됨: %s
+inst_pkg_replaced=%s 제거함 (%s로 대체)
 inst_pkg_failed=  실패: %s
 inst_pkg_failed_hint=일부 패키지가 실패했습니다. npm 로그 위치는 위에 표시되어 있으며, 나머지 패키지는 설치했습니다.

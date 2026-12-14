@@ -20,7 +20,7 @@ config/settings.json        pi settings: low thinking, codemode, compaction size
 config/permissions.json     auto-mode policy for pi-permission-system (copied to .pi/extensions/pi-permission-system/config.json)
 config/mcp.json             Probe (local code search), Context (local library docs), DeepWiki (optional)
 config/models.cloud.example.json  template for any OpenAI-compatible cloud provider
-agents/                     pi-subagents agents copied to .pi/agents/: architect, frontend, backend, unit-tester
+agents/                     subagents copied to .pi/agents/ (@gotgenes/pi-subagents): architect, frontend, backend, unit-tester
 extensions/quality-gate.ts  runs the project's fast check when the agent finishes and feeds failures back
 extensions/skills-global.ts /skills-global pi command: copies chosen project skills to ~/.pi/agent/skills
 extensions/pi-agents-md.ts  makes pi read .pi/AGENTS.md instead of the root AGENTS.md/CLAUDE.md other harnesses use
@@ -97,7 +97,7 @@ Skills are installed per project in `.pi/skills/`. To make one available everywh
 | [lean-read](skills/lean-read/SKILL.md) | Searching (Probe, `rg`, `fd`) before reading, reading line ranges only, never re-reading |
 | [quiet-shell](skills/quiet-shell/SKILL.md) | Using quiet flags, `--stat` before a full diff, and logging long output to a file then grepping it |
 | [batch-tools](skills/batch-tools/SKILL.md) | Doing 3+ lookups in one codemode script that returns a short summary |
-| [delegate-scout](skills/delegate-scout/SKILL.md) | Sending broad exploration to a `scout` subagent that replies in 150 words or fewer |
+| [delegate-scout](skills/delegate-scout/SKILL.md) | Sending broad exploration to the read-only `Explore` subagent, which replies in 150 words or fewer |
 | [project-map](skills/project-map/SKILL.md) | Keeping a `.pi/MAP.md` of 60 lines or fewer so new sessions skip re-exploring |
 | [handoff](skills/handoff/SKILL.md) | Saving state to `.pi/handoff.md` and starting a fresh session instead of compacting |
 | [resume](skills/resume/SKILL.md) | Starting a session from the handoff file and map (`/skill:resume`) |
@@ -116,7 +116,7 @@ Each part of a compound command (`a && b`, pipes, `$(...)`) is checked on its ow
 
 ## Agents
 
-With the on-demand tier (which installs `pi-subagents`), setup copies four agents into the project's `.pi/agents/`, next to pi-subagents' built-ins (`scout`, `worker`, `reviewer`, …). Ask for them by name, for example "use architect to design X, then frontend and backend to build it, then unit-tester".
+With the on-demand tier (which installs [`@gotgenes/pi-subagents`](https://www.npmjs.com/package/@gotgenes/pi-subagents)), setup copies four agents into the project's `.pi/agents/`, next to its built-ins (`general-purpose`, `Explore`, `Plan`). Ask for them by name, for example "use architect to design X, then frontend and backend to build it, then unit-tester".
 
 | Agent | Does | Writes |
 |---|---|---|
@@ -125,7 +125,17 @@ With the on-demand tier (which installs `pi-subagents`), setup copies four agent
 | [backend](agents/backend.md) | Implements APIs, logic, data access and migrations | backend code |
 | [unit-tester](agents/unit-tester.md) | Writes and runs unit tests with the project's framework; reports bugs instead of fixing code | test files |
 
-They all follow the project's `.pi/AGENTS.md` and use your session's model unless `subagents.agentOverrides.<name>.model` in `.pi/settings.json` says otherwise. Edit or add agents in `.pi/agents/` (Markdown with a YAML header).
+**Access limits per agent.** Each agent has a `tools:` allowlist, and with auto mode (pi-permission-system) its `permission:` rules are enforced on top of the project's:
+
+| Agent | Tools | Limits |
+|---|---|---|
+| architect | read, grep, find, ls, write | writes only `design.md`; no shell |
+| frontend, backend | read, grep, find, ls, bash, edit, write | no git writes (status/diff/log only), nothing outside the project |
+| unit-tester | same | writes only test files (`*.test.*`, `*.spec.*`, `*_test.*`, `test_*`, `tests/`, `test/`, `__tests__/`, `spec/`, snapshots); no git writes; nothing outside the project |
+
+An agent that hits an "ask" rule shows the prompt in your session. To keep frontend and backend in their own folders, add a `path_write:` map to their files, for example `"*": deny` then `"src/web/*": allow`. Without auto mode, only the `tools:` allowlists apply.
+
+They follow the project's `.pi/AGENTS.md` and use your session's model unless their `model:` field says otherwise. Edit or add agents in `.pi/agents/` (Markdown with a YAML header; the file name is the agent name).
 
 ## Status
 

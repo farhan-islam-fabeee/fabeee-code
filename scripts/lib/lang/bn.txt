@@ -201,5 +201,6 @@ inst_probe_missing=দ্রষ্টব্য: 'probe' PATH-এ নেই। �
 inst_pkg_usage=ব্যবহার: %s packages core|tokens|ondemand|tuning|cloud|ab
 inst_pkg_warn=pi প্যাকেজ কোড চালায়। ইনস্টলের আগে প্রতিটির সোর্স দেখে নিন।
 inst_pkg_skip=  আগেই ইনস্টল করা: %s
+inst_pkg_replaced=%s সরানো হয়েছে (%s দিয়ে প্রতিস্থাপিত)
 inst_pkg_failed=  ব্যর্থ: %s
 inst_pkg_failed_hint=কিছু প্যাকেজ ব্যর্থ হয়েছে। npm লগের পথ ওপরে দেখানো আছে; বাকি প্যাকেজগুলো ইনস্টল হয়েছে।

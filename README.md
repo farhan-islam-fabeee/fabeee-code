@@ -20,7 +20,7 @@ config/settings.json        pi の設定: 思考レベル低め、codemode、32k
 config/permissions.json     pi-permission-system 用の auto モードのポリシー（.pi/extensions/pi-permission-system/config.json にコピー）
 config/mcp.json             Probe（ローカルのコード検索）、Context（ローカルのライブラリドキュメント）、DeepWiki（任意）
 config/models.cloud.example.json  OpenAI 互換クラウドプロバイダー用のテンプレート
-agents/                     .pi/agents/ にコピーする pi-subagents のエージェント: architect、frontend、backend、unit-tester
+agents/                     .pi/agents/ にコピーするサブエージェント（@gotgenes/pi-subagents）: architect、frontend、backend、unit-tester
 extensions/quality-gate.ts  エージェントの作業終了時にプロジェクトの高速チェックを実行し、失敗を差し戻す
 extensions/skills-global.ts pi の /skills-global コマンド: 選んだプロジェクトのスキルを ~/.pi/agent/skills にコピー
 extensions/pi-agents-md.ts  pi がルートの AGENTS.md/CLAUDE.md（ほかのツールも読むファイル）の代わりに .pi/AGENTS.md を読むようにする
@@ -97,7 +97,7 @@ pi はプロジェクトを信頼したあとでのみ `.pi/` を読み込みま
 | [lean-read](skills/lean-read/SKILL.md) | 読む前に検索する（Probe、`rg`、`fd`）。必要な行範囲だけを読み、同じファイルを読み直さない |
 | [quiet-shell](skills/quiet-shell/SKILL.md) | 静音フラグを使い、差分全体の前に `--stat` を見る。長い出力はファイルに書き出してから絞り込む |
 | [batch-tools](skills/batch-tools/SKILL.md) | 3 つ以上の検索を 1 つの codemode スクリプトにまとめ、短い要約だけを返す |
-| [delegate-scout](skills/delegate-scout/SKILL.md) | 広い探索を `scout` サブエージェントに任せ、150 語以内で答えさせる |
+| [delegate-scout](skills/delegate-scout/SKILL.md) | 広い探索を読み取り専用の `Explore` サブエージェントに任せ、150 語以内で答えさせる |
 | [project-map](skills/project-map/SKILL.md) | 60 行以内の `.pi/MAP.md` を保ち、新しいセッションで再探索しなくて済むようにする |
 | [handoff](skills/handoff/SKILL.md) | 状態を `.pi/handoff.md` に保存し、圧縮の代わりに新しいセッションで続ける |
 | [resume](skills/resume/SKILL.md) | 引き継ぎファイルとマップからセッションを再開する（`/skill:resume`） |
@@ -116,7 +116,7 @@ pi は本来、すべてのコマンドと編集を確認なしで実行しま�
 
 ## エージェント
 
-「on demand」のパッケージ群（`pi-subagents` を含む）をインストールすると、セットアップが 4 つのエージェントをプロジェクトの `.pi/agents/` にコピーします。pi-subagents の組み込みエージェント（`scout`、`worker`、`reviewer` など）と並んで使えます。「architect で X を設計して、frontend と backend で実装し、unit-tester でテストして」のように名前で頼みます。
+「on demand」のパッケージ群（[`@gotgenes/pi-subagents`](https://www.npmjs.com/package/@gotgenes/pi-subagents) を含む）をインストールすると、セットアップが 4 つのエージェントをプロジェクトの `.pi/agents/` にコピーします。組み込みエージェント（`general-purpose`、`Explore`、`Plan`）と並んで使えます。「architect で X を設計して、frontend と backend で実装し、unit-tester でテストして」のように名前で頼みます。
 
 | エージェント | 役割 | 書き込む範囲 |
 |---|---|---|
@@ -125,7 +125,17 @@ pi は本来、すべてのコマンドと編集を確認なしで実行しま�
 | [backend](agents/backend.md) | API、ロジック、データアクセス、マイグレーションを実装する | バックエンドのコード |
 | [unit-tester](agents/unit-tester.md) | プロジェクトのテストフレームワークで単体テストを書いて実行する。コードの不具合は直さずに報告する | テストファイル |
 
-どのエージェントもプロジェクトの `.pi/AGENTS.md` に従い、`.pi/settings.json` の `subagents.agentOverrides.<name>.model` で指定しない限り、セッションと同じモデルを使います。エージェントは `.pi/agents/` で編集・追加できます（YAML ヘッダー付きの Markdown）。
+**エージェントごとのアクセス制限。** 各エージェントには `tools:` の許可リストがあり、auto モード（pi-permission-system）を使う場合は、プロジェクトのルールに加えてエージェントの `permission:` ルールも適用されます。
+
+| エージェント | ツール | 制限 |
+|---|---|---|
+| architect | read、grep、find、ls、write | 書き込みは `design.md` のみ。シェルなし |
+| frontend、backend | read、grep、find、ls、bash、edit、write | git の書き込み操作は不可（status/diff/log のみ）。プロジェクト外は不可 |
+| unit-tester | 同上 | 書き込みはテストファイルのみ（`*.test.*`、`*.spec.*`、`*_test.*`、`test_*`、`tests/`、`test/`、`__tests__/`、`spec/`、スナップショット）。git の書き込み操作は不可。プロジェクト外は不可 |
+
+エージェントが「確認」のルールに当たると、その確認はあなたのセッションに表示されます。frontend と backend をそれぞれのフォルダーに限定するには、ファイルに `path_write:` を追加します（例: `"*": deny` のあとに `"src/web/*": allow`）。auto モードがない場合は `tools:` の許可リストだけが適用されます。
+
+どのエージェントもプロジェクトの `.pi/AGENTS.md` に従い、`model:` で指定しない限りセッションと同じモデルを使います。エージェントは `.pi/agents/` で編集・追加できます（YAML ヘッダー付きの Markdown。ファイル名がエージェント名になります）。
 
 ## 現状
 

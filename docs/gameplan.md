@@ -133,7 +133,7 @@ Install globally with `pi install npm:<name>`. Add `-l` for a project-only insta
 |---|---|
 | **`@narumitw/pi-plan-mode`** | A read-only `/plan`. Plan at `high` thinking, then exit and execute at `low`. This is cheaper than thinking hard on every turn. |
 | **`pi-simplify`** | `/simplify` reviews **only the changed lines** (`git diff`) for clarity and consistency, one file at a time, and runs tests. Use `/simplify --ref=main` before a PR. |
-| **`pi-subagents`** | Use `scout` for read-only recon in a *child* context, so exploration noise never enters the main context. Use `reviewer` for a final diff review. **Cap concurrency at 2** to match oMLX. On a single local GPU, parallel agents compete for compute: the win is context isolation, not wall-clock speed. Leave the watchdog reviewer **off**. |
+| **`@gotgenes/pi-subagents`** | Use the read-only `Explore` agent for recon in a *child* context, so exploration noise never enters the main context, plus the kit's `architect`, `frontend`, `backend` and `unit-tester`. **Run at most 2 at once** to match oMLX. On a single local GPU, parallel agents compete for compute: the win is context isolation, not wall-clock speed. Chosen over `nicobailon/pi-subagents` (2026-12-15) because it reports the running agent to pi-permission-system, so per-agent `permission:` rules are enforced and an agent's "ask" reaches your session. |
 
 ### Tier C: speed, measure before keeping
 
@@ -226,7 +226,7 @@ These target the four places tokens go: **reading code, command output, multi-st
 | [`lean-read`](../skills/lean-read/SKILL.md) | Locating before reading: Probe `search_code` (filesOnly first, `maxTokens` 3000, deduped `session`), `rg`/`fd` (bundled in `~/.pi/agent/bin`), then `extract_code file:line` or `read` with offset/limit. It never re-reads a file already in context and never opens lockfiles or generated files. | auto |
 | [`quiet-shell`](../skills/quiet-shell/SKILL.md) | Quiet flags, `diff --stat` before a full diff, and long output sent to a log file and then grepped or tailed. Tests stay scoped to the touched files. | auto |
 | [`batch-tools`](../skills/batch-tools/SKILL.md) | Doing 3+ lookups in one `codemode` script that returns a summary under 1500 tokens. That's one turn and one prefill instead of many. | auto |
-| [`delegate-scout`](../skills/delegate-scout/SKILL.md) | Pushing broad exploration into a `scout` subagent that answers in 150 words or fewer, so its file reads never enter the main context. | auto |
+| [`delegate-scout`](../skills/delegate-scout/SKILL.md) | Pushing broad exploration into the read-only `Explore` subagent, which answers in 150 words or fewer, so its file reads never enter the main context. | auto |
 | [`project-map`](../skills/project-map/SKILL.md) | Keeping a `.pi/MAP.md` of 60 lines or fewer (commands, layout, entry points, conventions, gotchas), so new sessions skip re-exploring. | auto |
 | [`handoff`](../skills/handoff/SKILL.md) | Writing a `.pi/handoff.md` of 40 lines or fewer (goal, done, decisions, next steps, refs, dead ends) and moving to a **fresh session** instead of compacting. Its fallback is a focused `/compact Keep: … Drop: …`. | auto |
 | [`resume`](../skills/resume/SKILL.md) | Starting a new session from the handoff file and map only. | `/skill:resume` only |
@@ -338,7 +338,7 @@ Run `pi mcp list` to check connections. `/mcp` shows errors, and `~/.pi/agent/mc
 If memory allows (check this after Phase 0), load a **small instruct model (about 3–4B, 4-bit, about 2.5 GB)** in oMLX next to the 27B. Then:
 
 - **Route compaction to it** with a pi *virtual model*. A router extension (`pi.registerVirtualModel`) sends `request.reason === "direct"` (compaction and similar) to the small model, and returns `previous` for continuations so the main model's cache stays valid. Compacting 30k tokens on the 27B is slow, and on a 4B it's quick.
-- **Point the `scout` subagent at it** for recon (see pi-subagents' models doc for per-role overrides).
+- **Point the `Explore` subagent at it** for recon (its `model:` field, or the `model` parameter of the `subagent` tool).
 
 Don't route normal coding turns between models. Each switch drops the prompt cache.
 
@@ -439,7 +439,7 @@ Merge this into `~/.pi/agent/models.json` next to `omlx` (full file: [`config/mo
 | **`pi-cache-optimizer`**: Tier C becomes **add**. | Adds a per-session `prompt_cache_key` for OpenAI-compatible routes, keeps the skill list short, warns about proxies that split caches, and shows hit rate in the footer. |
 | **`pi-context-diet`** (default `cold` mode, set `/context-diet ttl` to the provider's TTL): becomes **add**. | Once a long pause has already expired the cache, the next request is uncached anyway. It uses that moment to replace stale tool output with stubs, so the trim costs nothing extra. Don't use `always` mode. |
 | `pi-vcc`, `pi-caveman` (Lite), `pi-rtk-optimizer`, `rpiv-todo-lean`, `pi-prefix-stabilizer` | All worth *more* in the cloud. A stock compaction is a paid call on the whole context, output costs several times more than input, and a stable prefix means cache hits. |
-| Subagents: put `scout` on a **cheap model** (pi-subagents per-role overrides). | Exploration is read-heavy and doesn't need the big model. |
+| Subagents: put `Explore` on a **cheap model** (`model:` in an agent file, or per call). | Exploration is read-heavy and doesn't need the big model. |
 
 ### 7.5 Guardrails and verification
 
@@ -463,9 +463,9 @@ Merge this into `~/.pi/agent/models.json` next to `omlx` (full file: [`config/mo
 - [ ] MCP: Probe (direct search/extract) + Context (direct, `npm i -g @neuledge/context`) + optional DeepWiki (deferred) via `config/mcp.json`; Serena only for large repos; Playwright only for frontend
 - [ ] Per project: run `project-map` once; add `.pi/handoff.md` to `.gitignore`
 - [ ] Optional A/B: context-mode instead of pi-rtk-optimizer on log- or browser-heavy projects (it uses native `better-sqlite3` 12.x, so check it installs on your Node version first)
-- [ ] Tier B: plan-mode, pi-simplify, pi-subagents (concurrency 2, watchdog off)
+- [ ] Tier B: plan-mode, pi-simplify, @gotgenes/pi-subagents (at most 2 at once)
 - [ ] Quality-gate extension + `.pi/check` per project
 - [ ] Tier C: pi-cache-optimizer, A/B tested
-- [ ] Optional: small helper model for compaction and scout
+- [ ] Optional: small helper model for compaction and Explore
 - [ ] Pin versions
 - [ ] Cloud (optional): separate key with a credit cap and privacy settings → `/login openrouter` (or a direct provider) → aliases → add pi-cache-optimizer and pi-context-diet → verify `cached_tokens` > 0 from turn 2 → Phase 6 runs with $ per task

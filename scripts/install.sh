@@ -6,7 +6,7 @@
 #   ./scripts/install.sh context [project]          rules section in .pi/AGENTS.md, extension that makes pi read it
 #   ./scripts/install.sh models [project]           extension that loads .pi/models.json (project model providers)
 #   ./scripts/install.sh extension [project]        quality gate -> .pi/extensions/
-#   ./scripts/install.sh agents [project]           agents/*.md -> .pi/agents/ (pi-subagents: architect, frontend, ...)
+#   ./scripts/install.sh agents [project]           agents/*.md -> .pi/agents/ (@gotgenes/pi-subagents: architect, frontend, ...)
 #   ./scripts/install.sh mcp [project]              config/mcp.json -> .pi/mcp.json (only if absent)
 #   ./scripts/install.sh permissions [project]      auto-mode policy -> .pi/extensions/pi-permission-system/config.json (only if absent)
 #   ./scripts/install.sh packages <tier> [project]  pi install -l the packages in a tier (see tiers below)
@@ -23,7 +23,7 @@ set_lang "${FABEEE_CODE_LANG:-en}"
 
 core=(pi-lens cc-safety-net @ssk_dev/rpiv-todo-lean pi-rtk-optimizer)
 tokens=(@sting8k/pi-vcc pi-prefix-stabilizer pi-caveman)
-ondemand=(@narumitw/pi-plan-mode pi-simplify pi-subagents)
+ondemand=(@narumitw/pi-plan-mode pi-simplify @gotgenes/pi-subagents)
 tuning=(pi-context-view)
 cloud=(pi-cache-optimizer pi-context-diet)
 ab=(pi-hashline-edit-pro)
@@ -142,6 +142,10 @@ install_packages() {
   # tier is validated above; eval keeps this working on macOS's bash 3.2 (no namerefs)
   local pkgs; eval "pkgs=(\"\${${tier}[@]}\")"
   say inst_pkg_warn
+  # Replaced subagent package: both register a `subagent` tool, so drop the old one first.
+  if [[ $tier == ondemand ]] && grep -q '"npm:pi-subagents["@]' "$project/.pi/settings.json" 2>/dev/null; then
+    (cd "$project" && run pi remove -l --approve npm:pi-subagents) && say inst_pkg_replaced pi-subagents @gotgenes/pi-subagents
+  fi
   local failed=()
   for pkg in "${pkgs[@]}"; do
     # .pi/settings.json lists packages as "npm:<name>" or "npm:<name>@<version>"

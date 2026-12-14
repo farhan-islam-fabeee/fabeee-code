@@ -29,7 +29,7 @@ These findings come from pi's docs and pi.dev package pages, read between 2026-1
 | [pi-caveman](https://pi.dev/packages/pi-caveman) (Lite level) | Output tokens | Terse prose. Code, tool calls and reasoning are untouched. |
 | [@narumitw/pi-plan-mode](https://pi.dev/packages) | Workflow | Read-only `/plan` |
 | [pi-simplify](https://pi.dev/packages/pi-simplify) | Quality | Diff-scoped clarity review |
-| [pi-subagents](https://pi.dev/packages/pi-subagents) | Context isolation | `scout` and `reviewer` run in child sessions |
+| [@gotgenes/pi-subagents](https://www.npmjs.com/package/@gotgenes/pi-subagents) | Context isolation, per-agent limits | In-process children (`Explore`, `Plan`, `general-purpose`, plus the kit's agents). Replaced `nicobailon/pi-subagents` on 2026-12-15: that one runs agents as subprocesses and doesn't report them to pi-permission-system, so per-agent `permission:` rules weren't enforced and an agent's "ask" was blocked instead of shown. |
 | [pi-context-view](https://pi.dev/packages) | Tuning | Shows what's in your context. Remove it once you're done tuning. |
 | [pi-cache-optimizer](https://pi.dev/packages/pi-cache-optimizer) | Cloud | Per-session `prompt_cache_key`, shorter skill list, cache-hit stats |
 | [pi-context-diet](https://pi.dev/packages/pi-context-diet) | Cloud | Trims stale tool output only after the cache has already gone cold |

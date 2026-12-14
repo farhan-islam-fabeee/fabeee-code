@@ -201,5 +201,6 @@ inst_probe_missing=注意: 'probe' が PATH にありません。npm install -g 
 inst_pkg_usage=使い方: %s packages core|tokens|ondemand|tuning|cloud|ab
 inst_pkg_warn=pi パッケージはコードを実行します。インストール前にそれぞれのソースを確認してください。
 inst_pkg_skip=  インストール済み: %s
+inst_pkg_replaced=%s を削除しました（%s に置き換え）
 inst_pkg_failed=  失敗: %s
 inst_pkg_failed_hint=一部のパッケージが失敗しました。npm のログの場所は上に表示されています。ほかのパッケージはインストールしました。
