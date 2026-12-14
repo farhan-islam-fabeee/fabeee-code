@@ -71,6 +71,8 @@ pairs = []
 for en_path in sorted(glob.glob(os.path.join(root, "skills", "*", "SKILL.md"))):
     name = os.path.basename(os.path.dirname(en_path))
     ja_path = os.path.join(root, "skills-ja", name, "SKILL.md")
+    if not os.path.exists(ja_path):
+        continue  # vendored skills (e.g. find-skills) have no Japanese copy
     pairs.append((name, open(en_path).read(), open(ja_path).read()))
 
 print(f"{'tokenizer':12} {'desc EN':>7} {'desc JA':>7} {'Δ':>5}   {'files EN':>8} {'files JA':>8} {'Δ':>5}   per-skill Δ (files)")

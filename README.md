@@ -100,6 +100,7 @@ pi はプロジェクトを信頼したあとでのみ `.pi/` を読み込みま
 | [project-map](skills/project-map/SKILL.md) | 60 行以内の `.pi/MAP.md` を保ち、新しいセッションで再探索しなくて済むようにする |
 | [handoff](skills/handoff/SKILL.md) | 状態を `.pi/handoff.md` に保存し、圧縮の代わりに新しいセッションで続ける |
 | [resume](skills/resume/SKILL.md) | 引き継ぎファイルとマップからセッションを再開する（`/skill:resume`） |
+| [find-skills](skills/find-skills/SKILL.md) | トークン節約用ではありません。インストール済みのスキルが合わないときに [skills.sh](https://skills.sh) から探し、同意を得てから `.pi/skills/` にインストールします。[vercel-labs/skills](https://github.com/vercel-labs/skills) から無変更で同梱（MIT、[ライセンス](skills/find-skills/LICENSE)）。 |
 | [docs-lookup](skills/docs-lookup/SKILL.md) | ローカルのドキュメント（Context）にトピックを絞って問い合わせ、予備に DeepWiki を使い、答えを `.pi/notes/` に保存して使い回す |
 
 ## エージェント

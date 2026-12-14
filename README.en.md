@@ -100,6 +100,7 @@ Skills are installed per project in `.pi/skills/`. To make one available everywh
 | [project-map](skills/project-map/SKILL.md) | Keeping a `.pi/MAP.md` of 60 lines or fewer so new sessions skip re-exploring |
 | [handoff](skills/handoff/SKILL.md) | Saving state to `.pi/handoff.md` and starting a fresh session instead of compacting |
 | [resume](skills/resume/SKILL.md) | Starting a session from the handoff file and map (`/skill:resume`) |
+| [find-skills](skills/find-skills/SKILL.md) | Not a token saver: when no installed skill fits the task, searches [skills.sh](https://skills.sh) for one and offers to install it into `.pi/skills/`. Vendored unchanged from [vercel-labs/skills](https://github.com/vercel-labs/skills) (MIT, [license](skills/find-skills/LICENSE)). |
 | [docs-lookup](skills/docs-lookup/SKILL.md) | Querying local docs (Context) for one narrow topic, DeepWiki as a fallback, and caching the answer in `.pi/notes/` |
 
 ## Agents
