@@ -65,6 +65,8 @@ asking_models=%s/models に問い合わせています...
 list_failed=モデル一覧を取得できませんでした（サーバーは起動していますか？ キーは正しいですか？）。
 what_now=どうしますか？
 retry=再試行（先にサーバーを起動してください）
+retry_plain=再試行
+reenter_key=API キーを入力し直す
 type_model=モデル ID を入力する
 model_id_server=サーバー上のモデル ID
 model_required=モデル ID が必要です。
@@ -82,11 +84,12 @@ key_login=あとで pi の中で /login %s を実行してログインする（�
 key_keychain=macOS キーチェーン（pi がリクエストごとに security コマンドで読み取ります）
 key_env=環境変数 $%s（シェルのプロファイルでご自身で export します）
 key_dry=%s の API キー（ドライラン: メモリ上にのみ保持）
-key_twice=macOS がキーを2回尋ねます（このスクリプトではなく security ツールに入力されます）。
+key_enter=%s の API キー
 keychain_failed=キーチェーンへの書き込みに失敗しました。
 key_stored=キーをログインキーチェーンに "%s" として保存しました。
 env_set=$%s はこのシェルで設定されています。
 env_unset=$%s が設定されていません。シェルのプロファイルに追加してください: export %s=...
+env_update=新しいキーはこの確認にだけ使います。シェルのプロファイルの $%s も更新してください: export %s=...
 key_paste=今すぐテストする場合はキーを貼り付けてください（メモリ上にのみ保持。Enter でスキップ）
 # model picker
 models_filter=モデルが %s 個あります。名前で絞り込んでください（例: qwen、glm、kimi、deepseek）

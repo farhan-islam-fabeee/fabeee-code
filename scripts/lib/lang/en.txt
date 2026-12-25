@@ -65,6 +65,8 @@ asking_models=Asking %s/models ...
 list_failed=Couldn't list models (is the server running, and is the key right?).
 what_now=What now?
 retry=Retry (start the server first)
+retry_plain=Retry
+reenter_key=Re-enter the API key
 type_model=Type the model ID
 model_id_server=Model ID as the server names it
 model_required=A model ID is required.
@@ -82,11 +84,12 @@ key_login=Log in inside pi later with /login %s (pi stores the key itself)
 key_keychain=macOS Keychain (pi reads it with the security command on each request)
 key_env=Environment variable $%s (you export it in your shell profile)
 key_dry=API key for %s (dry run: kept in memory only)
-key_twice=macOS will ask for the key twice (it is typed into the security tool, not this script).
+key_enter=API key for %s
 keychain_failed=Keychain write failed.
 key_stored=Key stored in the login keychain as "%s".
 env_set=$%s is set in this shell.
 env_unset=$%s is not set. Add this to your shell profile: export %s=...
+env_update=The new key is only used for this check. Update $%s in your shell profile too: export %s=...
 key_paste=Paste the key to test it now (kept in memory only, Enter to skip)
 # model picker
 models_filter=%s models available. Filter by name (e.g. qwen, glm, kimi, deepseek)

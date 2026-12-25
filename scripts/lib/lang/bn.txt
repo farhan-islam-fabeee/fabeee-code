@@ -65,6 +65,8 @@ asking_models=%s/models-এ জিজ্ঞেস করা হচ্ছে ...
 list_failed=মডেলের তালিকা পাওয়া যায়নি (সার্ভার কি চলছে, আর কী-টি কি সঠিক?)।
 what_now=এখন কী করবেন?
 retry=আবার চেষ্টা করুন (আগে সার্ভার চালু করুন)
+retry_plain=আবার চেষ্টা করুন
+reenter_key=API কী আবার লিখুন
 type_model=মডেল ID লিখুন
 model_id_server=সার্ভারে মডেলটির ID
 model_required=একটি মডেল ID প্রয়োজন।
@@ -82,11 +84,12 @@ key_login=পরে pi-এর ভেতরে /login %s দিয়ে লগ �
 key_keychain=macOS Keychain (প্রতিটি অনুরোধে pi security কমান্ড দিয়ে এটি পড়ে)
 key_env=এনভায়রনমেন্ট ভ্যারিয়েবল $%s (আপনি নিজে শেল প্রোফাইলে export করবেন)
 key_dry=%s-এর API কী (ড্রাই রান: শুধু মেমোরিতে রাখা হবে)
-key_twice=macOS দুবার কী চাইবে (এটি এই স্ক্রিপ্টে নয়, security টুলে লেখা হয়)।
+key_enter=%s-এর API কী
 keychain_failed=Keychain-এ লেখা যায়নি।
 key_stored=কী-টি লগইন কিচেইনে "%s" নামে সংরক্ষণ করা হয়েছে।
 env_set=এই শেলে $%s সেট করা আছে।
 env_unset=$%s সেট করা নেই। আপনার শেল প্রোফাইলে যোগ করুন: export %s=...
+env_update=নতুন কী শুধু এই যাচাইয়ে ব্যবহার হবে। শেল প্রোফাইলে $%s-ও আপডেট করুন: export %s=...
 key_paste=এখনই পরীক্ষা করতে কী-টি পেস্ট করুন (শুধু মেমোরিতে রাখা হবে, এড়িয়ে যেতে Enter চাপুন)
 # model picker
 models_filter=মোট %sটি মডেল আছে। নাম দিয়ে ফিল্টার করুন (যেমন qwen, glm, kimi, deepseek)

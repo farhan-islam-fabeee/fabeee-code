@@ -65,6 +65,8 @@ asking_models=%s/models에 요청하는 중...
 list_failed=모델 목록을 가져올 수 없습니다 (서버가 실행 중이고 키가 올바른가요?).
 what_now=어떻게 할까요?
 retry=다시 시도 (먼저 서버를 시작하세요)
+retry_plain=다시 시도
+reenter_key=API 키 다시 입력
 type_model=모델 ID 직접 입력
 model_id_server=서버에서 쓰는 모델 ID
 model_required=모델 ID가 필요합니다.
@@ -82,11 +84,12 @@ key_login=나중에 pi에서 /login %s로 로그인 (pi가 키를 직접 저장)
 key_keychain=macOS 키체인 (pi가 요청마다 security 명령으로 읽음)
 key_env=환경 변수 $%s (셸 프로필에서 직접 export)
 key_dry=%s API 키 (드라이 런: 메모리에만 보관)
-key_twice=macOS가 키를 두 번 묻습니다 (이 스크립트가 아니라 security 도구에 입력됩니다).
+key_enter=%s API 키
 keychain_failed=키체인에 쓰지 못했습니다.
 key_stored=키를 로그인 키체인에 "%s" 항목으로 저장했습니다.
 env_set=이 셸에 $%s 변수가 설정되어 있습니다.
 env_unset=$%s 변수가 설정되어 있지 않습니다. 셸 프로필에 추가하세요: export %s=...
+env_update=새 키는 이번 확인에만 사용됩니다. 셸 프로필의 $%s 변수도 업데이트하세요: export %s=...
 key_paste=지금 테스트하려면 키를 붙여 넣으세요 (메모리에만 보관, Enter로 건너뛰기)
 # model picker
 models_filter=모델이 %s개 있습니다. 이름으로 필터링하세요 (예: qwen, glm, kimi, deepseek)

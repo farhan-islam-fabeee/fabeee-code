@@ -70,8 +70,29 @@ ask() { # ask VAR "Prompt" [default]
 }
 
 ask_secret() { # ask_secret VAR "Prompt"
-  local __var=$1 __ans=""
-  read -r -s -p "$Q$2: " __ans || die "$(t no_input)"
+  # Shows one * per character; Backspace deletes, Ctrl-U clears.
+  local __var=$1 __ans="" __ch __tty
+  if [[ ! -t 0 ]]; then
+    read -r -s -p "$Q$2: " __ans || die "$(t no_input)"
+    printf '\n'
+    printf -v "$__var" '%s' "$__ans"
+    return
+  fi
+  printf '%s%s: ' "$Q" "$2"
+  # Echo stays off for the whole entry, so pasted text can't flash between reads.
+  __tty=$(stty -g)
+  trap 'stty "$__tty"; printf "\n"; exit 130' INT TERM
+  stty -echo -icanon min 1 time 0
+  while IFS= read -r -n 1 __ch && [[ -n $__ch ]]; do
+    case $__ch in
+      $'\177'|$'\b') if [[ -n $__ans ]]; then __ans=${__ans%?}; printf '\b \b'; fi ;;
+      $'\025') while [[ -n $__ans ]]; do __ans=${__ans%?}; printf '\b \b'; done ;;
+      [[:cntrl:]]) ;;
+      *) __ans+=$__ch; printf '*' ;;
+    esac
+  done
+  stty "$__tty"
+  trap - INT TERM
   printf '\n'
   printf -v "$__var" '%s' "$__ans"
 }
@@ -113,17 +134,21 @@ keychain_svc() { printf 'fabeee-code:%s' "$1"; }
 keychain_ref() { printf '!security find-generic-password -a fabeee-code -s %s -w' "$(keychain_svc "$1")"; }
 
 store_keychain_key() { # store_keychain_key ID: save the key for provider ID; sets KEY_VALUE
-  local svc; svc=$(keychain_svc "$1")
+  local svc hex; svc=$(keychain_svc "$1")
   if [[ $DRY_RUN == 1 ]]; then ask_secret KEY_VALUE "$(t key_dry "$1")"; return; fi
-  info "$(t key_twice)"
-  security add-generic-password -U -a fabeee-code -s "$svc" -w || die "$(t keychain_failed)"
-  KEY_VALUE=$(security find-generic-password -a fabeee-code -s "$svc" -w)
+  KEY_VALUE=""
+  while [[ -z $KEY_VALUE ]]; do ask_secret KEY_VALUE "$(t key_enter "$1")"; done
+  # Through stdin (security -i), hex-encoded: the key never shows up in the process list and
+  # needs no quoting. Read it back, because security -i doesn't report failures reliably.
+  hex=$(printf '%s' "$KEY_VALUE" | od -An -v -tx1 | tr -d ' \n')
+  printf 'add-generic-password -U -a fabeee-code -s "%s" -X %s\n' "$svc" "$hex" | security -i >/dev/null 2>&1 || true
+  [[ $(security find-generic-password -a fabeee-code -s "$svc" -w 2>/dev/null) == "$KEY_VALUE" ]] || die "$(t keychain_failed)"
   ok "$(t key_stored "$svc")"
 }
 
 # pick_key_storage ID ENV_VAR ALLOW_LOGIN
 # Sets KEY_REF (models.json "apiKey" value, empty = leave pi's default lookup alone),
-# KEY_VALUE (in memory only, used to list models during setup) and NEED_LOGIN.
+# KEY_VALUE (in memory only, used to list models during setup), KEY_KIND and NEED_LOGIN.
 pick_key_storage() {
   local id=$1 envvar=$2 allow_login=$3 c
   local labels=() kinds=()
@@ -131,8 +156,8 @@ pick_key_storage() {
   if [[ $(uname) == Darwin ]]; then labels+=("$(t key_keychain)"); kinds+=(keychain); fi
   labels+=("$(t key_env "$envvar")"); kinds+=(env)
   choose c "$(t key_where "$id")" "${labels[@]}"
-  KEY_REF="" KEY_VALUE="" NEED_LOGIN=0
-  case "${kinds[$((c - 1))]}" in
+  KEY_REF="" KEY_VALUE="" NEED_LOGIN=0 KEY_KIND=${kinds[$((c - 1))]}
+  case $KEY_KIND in
     login) NEED_LOGIN=1 ;;
     keychain) store_keychain_key "$id"; KEY_REF=$(keychain_ref "$id") ;;
     env)
@@ -143,6 +168,21 @@ pick_key_storage() {
       fi
       KEY_REF="\${$envvar}" ;;
   esac
+}
+
+# models_failed ID ENV_VAR RETRY_LABEL: ask what to do after the model list failed.
+# Returns 0 to try again (possibly with a new key), 1 to type the model ID instead.
+models_failed() {
+  local r opts=("$3")
+  [[ -n $KEY_KIND ]] && opts+=("$(t reenter_key)")
+  opts+=("$(t type_model)")
+  choose r "$(t what_now)" "${opts[@]}"
+  [ "$r" -eq "${#opts[@]}" ] && return 1
+  if [ "$r" -eq 2 ]; then
+    if [[ $KEY_KIND == keychain ]]; then store_keychain_key "$1"
+    else ask_secret KEY_VALUE "$(t key_enter "$1")"; warn "$(t env_update "$2" "$2")"; fi
+  fi
+  return 0
 }
 
 # pick_model VAR "candidates (newline separated)"
@@ -337,16 +377,14 @@ setup_local() {
   if confirm "$(t needs_key_q)" "$needs_key"; then
     pick_key_storage "$LOCAL_PROVIDER" "$(upper_env "$LOCAL_PROVIDER")" 0
   else
-    KEY_REF=$LOCAL_PROVIDER KEY_VALUE=""   # dummy key: makes the provider available, the server ignores it
+    KEY_REF=$LOCAL_PROVIDER KEY_VALUE="" KEY_KIND=""   # dummy key: makes the provider available, the server ignores it
   fi
 
-  local r
   while true; do
     info "$(t asking_models "$LOCAL_URL")"
     if ids=$(FABEEE_CODE_KEY="$KEY_VALUE" cfg list-models "$LOCAL_URL" 2>/dev/null); then pick_model model "$ids"; break; fi
     warn "$(t list_failed)"
-    choose r "$(t what_now)" "$(t retry)" "$(t type_model)"
-    if [ "$r" -eq 2 ]; then ask model "$(t model_id_server)" ""; break; fi
+    models_failed "$LOCAL_PROVIDER" "$(upper_env "$LOCAL_PROVIDER")" "$(t retry)" || { ask model "$(t model_id_server)" ""; break; }
   done
   [[ -n $model ]] || die "$(t model_required)"
   LOCAL_MODEL="$LOCAL_PROVIDER/$model"
@@ -398,20 +436,27 @@ setup_cloud() {
     if [[ $KEY_REF == "!security"* ]]; then
       PK_ID=$CLOUD_PROVIDER PK_API_KEY=$KEY_REF cfg upsert-provider "$MODELS"
     fi
-    if [[ $HAVE_PI == 1 && -n $KEY_VALUE ]]; then
+    while [[ $HAVE_PI == 1 && -n $KEY_VALUE ]]; do
       info "$(t asking_pi_models "$CLOUD_PROVIDER")"
       ids=$(env "$envvar=$KEY_VALUE" pi --no-approve --list-models "$CLOUD_PROVIDER" 2>/dev/null | awk -v p="$CLOUD_PROVIDER" 'NR > 1 && $1 == p { print $2 }' || true)
-    fi
+      [[ -n $ids ]] && break
+      warn "$(t list_failed_url "$CLOUD_PROVIDER")"
+      models_failed "$CLOUD_PROVIDER" "$envvar" "$(t retry_plain)" || break
+    done
     if [[ -n $ids ]]; then pick_model model "$ids"
     else
-      info "$(t cant_list "$CLOUD_PROVIDER")"
+      [[ -z $KEY_VALUE ]] && info "$(t cant_list "$CLOUD_PROVIDER")"
       ask model "$(t model_id_later)" ""
     fi
   else
     ask url "$(t base_url_v1)" "https://api.example.com/v1"
     pick_key_storage "$CLOUD_PROVIDER" "$envvar" 0
-    if ids=$(FABEEE_CODE_KEY="$KEY_VALUE" cfg list-models "$url" 2>/dev/null); then pick_model model "$ids"
-    else warn "$(t list_failed_url "$url")"; ask model "$(t model_id)" ""; fi
+    while true; do
+      info "$(t asking_models "$url")"
+      if ids=$(FABEEE_CODE_KEY="$KEY_VALUE" cfg list-models "$url" 2>/dev/null); then pick_model model "$ids"; break; fi
+      warn "$(t list_failed_url "$url")"
+      models_failed "$CLOUD_PROVIDER" "$envvar" "$(t retry_plain)" || { ask model "$(t model_id)" ""; break; }
+    done
     [[ -n $model ]] || die "$(t model_required_custom)"
     ask ctx "$(t ctx_q)" "131072"
     ask maxout "$(t maxout_q)" "16384"
