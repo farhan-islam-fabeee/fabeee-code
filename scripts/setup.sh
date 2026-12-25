@@ -410,17 +410,60 @@ want_pkg() { # want_pkg PACKAGE 0|1|2: queue it if that differs from what is ins
   return 0
 }
 
+# find_leftovers: files the kit added for the packages in TO_REMOVE, relative to the project.
+# FILES_KIT: identical to the kit's copy. FILES_EDITED: changed since, or personal.
+find_leftovers() {
+  local pkg f src
+  FILES_KIT=() FILES_EDITED=()
+  for pkg in "${TO_REMOVE[@]}"; do
+    case $pkg in
+      @gotgenes/pi-subagents)
+        for src in "$KIT"/agents/*.md; do add_leftover ".pi/agents/$(basename "$src")" "$src"; done ;;
+      @gotgenes/pi-permission-system)
+        f=.pi/extensions/pi-permission-system
+        add_leftover "$f/config.json" "$KIT/config/permissions.json"
+        add_leftover "$f/config.local.json" /dev/null ;;
+    esac
+  done
+}
+add_leftover() { # add_leftover FILE KIT_COPY
+  [[ -f $PROJECT/$1 ]] || return 0
+  if cmp -s "$PROJECT/$1" "$2"; then FILES_KIT+=("$1"); else FILES_EDITED+=("$1"); fi
+}
+
+remove_leftovers() { # delete FILES_KIT, for packages that are really gone, then empty folders
+  local f owner dir
+  [ "${#FILES_KIT[@]}" -gt 0 ] || return 0
+  for f in "${FILES_KIT[@]}"; do
+    case $f in .pi/agents/*) owner=@gotgenes/pi-subagents ;; *) owner=@gotgenes/pi-permission-system ;; esac
+    if [[ $DRY_RUN == 0 ]] && has_pkg "$SETTINGS" "$owner"; then continue; fi
+    run rm -f "$PROJECT/$f"
+    ok "$(t file_removed "$f")"
+  done
+  for dir in .pi/agents .pi/extensions/pi-permission-system; do
+    [[ $DRY_RUN == 1 ]] || rmdir "$PROJECT/$dir" 2>/dev/null || true
+  done
+}
+
 apply_changes() { # install TO_ADD, remove TO_REMOVE, record the result, exit
-  local pkg failed=0
+  local pkg f failed=0
+  FILES_KIT=() FILES_EDITED=()
   if [ "$((${#TO_ADD[@]} + ${#TO_REMOVE[@]}))" -eq 0 ]; then ok "$(t packs_no_change)"; printf '\n'; exit 0; fi
   step "$(t step_changes)"
   if [ "${#TO_ADD[@]}" -gt 0 ]; then for pkg in "${TO_ADD[@]}"; do info "$G+$N $pkg"; done; fi
   if [ "${#TO_REMOVE[@]}" -gt 0 ]; then
     for pkg in "${TO_REMOVE[@]}"; do info "$R-$N $pkg"; done
+    find_leftovers
+    if [ "${#FILES_KIT[@]}" -gt 0 ]; then for f in "${FILES_KIT[@]}"; do info "$R-$N $f"; done; fi
     case " ${TO_REMOVE[*]} " in *" cc-safety-net "*|*" @gotgenes/pi-permission-system "*) warn "$(t packs_guard_warn)" ;; esac
   fi
+  if [ "${#FILES_EDITED[@]}" -gt 0 ]; then
+    warn "$(t files_edited)"
+    for f in "${FILES_EDITED[@]}"; do info "    $f"; done
+    if confirm "$(t files_edited_q)" n; then FILES_KIT+=("${FILES_EDITED[@]}"); fi
+  fi
   confirm "$(t packs_apply_q)" y || { warn "$(t packs_cancelled)"; printf '\n'; exit 0; }
-  if [ "${#TO_REMOVE[@]}" -gt 0 ]; then "$KIT/scripts/install.sh" remove "$PROJECT" "${TO_REMOVE[@]}" || failed=1; fi
+  if [ "${#TO_REMOVE[@]}" -gt 0 ]; then "$KIT/scripts/install.sh" remove "$PROJECT" "${TO_REMOVE[@]}" || failed=1; remove_leftovers; fi
   if [ "${#TO_ADD[@]}" -gt 0 ]; then
     "$KIT/scripts/install.sh" add "$PROJECT" "${TO_ADD[@]}" || failed=1
     for pkg in "${TO_ADD[@]}"; do   # what the packages need besides themselves

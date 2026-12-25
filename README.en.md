@@ -72,7 +72,7 @@ pi loads `.pi/` only after you trust the project, so answer yes to its trust pro
 
 In a project that's already set up (for example after a teammate committed it), setup offers **"Use it"**: it only prepares your machine (pi, your own API keys, `probe`, `rtk`) and leaves the project as it is. pi installs the project's packages on first start.
 
-**Changing extensions later.** Run setup again in the project and choose **"Add or remove extension packs"**. Switch packs on or off by number, review the changes, and confirm. The last row, **expert mode**, lets you pick single extensions; it warns you first, because some extensions rely on others in their pack. Setup records each run and the installed packs in `.pi/fabeee-code.json` (commit it). What's actually installed is always read from `.pi/settings.json`.
+**Changing extensions later.** Run setup again in the project and choose **"Add or remove extension packs"**. Switch packs on or off by number, review the changes, and confirm. Removing a pack also deletes the files the kit added for it (its agents, the auto-mode rules); files you edited are listed and only deleted if you say yes. The last row, **expert mode**, lets you pick single extensions; it warns you first, because some extensions rely on others in their pack. Setup records each run and the installed packs in `.pi/fabeee-code.json` (commit it). What's actually installed is always read from `.pi/settings.json`.
 
 Otherwise it walks through 7 steps and asks before each change:
 
