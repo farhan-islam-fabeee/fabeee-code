@@ -6,6 +6,7 @@
 //   list-models <baseUrl>                    GET <baseUrl>/models (key in FABEEE_CODE_KEY), one id per line
 //   json-get <file> <dotted.path>            print a value, exit 1 if missing
 //   apply-settings <settings.json> preview|write   pi settings from PK_* env
+//   record-state <state.json> <settings.json>  note the run and the installed packs (PK_PACKS)
 //   key-refs <models.json>                   print "<provider>\t<apiKey>" for each provider with a key
 //   merge-mcp <mcp.json> <kit mcp.json> <server...>  add the named servers if missing
 //   detect-check <dir>                       suggest a fast check command
@@ -38,7 +39,7 @@ function readJson(file) {
   return text ? JSON.parse(text) : {};
 }
 
-function writeJson(file, data) {
+function writeJson(file, data, { backup: keep = true } = {}) {
   const text = JSON.stringify(data, null, 2) + "\n";
   if (fs.existsSync(file) && fs.readFileSync(file, "utf8") === text) {
     console.log(`  ${msg("unchanged")}: ${file}`);
@@ -51,7 +52,7 @@ function writeJson(file, data) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const backup = `${file}.backup-${STAMP}`;
   // Only the first write in a run backs up, so the backup is always the pre-setup file.
-  if (fs.existsSync(file) && !fs.existsSync(backup)) {
+  if (keep && fs.existsSync(file) && !fs.existsSync(backup)) {
     fs.copyFileSync(file, backup);
     console.log(`  ${msg("backup")}: ${backup}`);
   }
@@ -265,6 +266,25 @@ TODO: naming, error handling, where tests live, anything the agent keeps getting
 `);
 }
 
+// PK_PACKS: one "<pack>=<package> <package>..." per line. settings.json is the source of truth.
+function recordState(file, settingsFile) {
+  const declared = new Set((readJson(settingsFile).packages || [])
+    .map((p) => (typeof p === "string" ? p : p.source) || "")
+    .filter((src) => src.startsWith("npm:"))
+    .map((src) => src.slice(4).replace(/(?<=.)@[^/]*$/, "")));
+  const prev = readJson(file);
+  const now = new Date();
+  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+  const packs = {};
+  for (const line of env("PK_PACKS").split("\n").filter(Boolean)) {
+    const [name, list] = line.split("=");
+    const all = list.split(" ");
+    const installed = all.filter((p) => declared.has(p));
+    if (installed.length) packs[name] = { complete: installed.length === all.length, extensions: installed };
+  }
+  writeJson(file, { firstRun: prev.firstRun || today, lastRun: today, runs: (prev.runs || 0) + 1, packs }, { backup: false });
+}
+
 const [cmd, ...args] = process.argv.slice(2);
 try {
   switch (cmd) {
@@ -274,6 +294,7 @@ try {
     case "json-get": jsonGet(args[0], args[1]); break;
     case "apply-settings": applySettings(args[0], args[1]); break;
     case "key-refs": keyRefs(args[0]); break;
+    case "record-state": recordState(args[0], args[1]); break;
     case "merge-mcp": mergeMcp(args[0], args[1], args.slice(2)); break;
     case "detect-check": console.log(detectCheck(args[0])); break;
     case "agents-template": agentsTemplate(args[0], args[1] || ""); break;

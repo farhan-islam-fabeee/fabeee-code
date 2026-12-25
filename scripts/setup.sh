@@ -19,6 +19,8 @@ FABEEE_CODE_STAMP="$(date +%Y%m%d-%H%M%S)"
 # shellcheck source=lib/i18n.sh
 LANG_ARG="${FABEEE_CODE_LANG:-}"   # read before set_lang, which exports FABEEE_CODE_LANG
 source "$KIT/scripts/lib/i18n.sh"
+# shellcheck source=lib/packs.sh
+source "$KIT/scripts/lib/packs.sh"
 set_lang en
 
 DRY_RUN=0
@@ -206,6 +208,7 @@ pick_model() {
 PI_PROJECT="$PROJECT/.pi"
 MODELS="$PI_PROJECT/models.json"
 SETTINGS="$PI_PROJECT/settings.json"
+STATE="$PI_PROJECT/fabeee-code.json"   # written by setup: when it ran and which packs are installed
 USE_LOCAL=0 USE_CLOUD=0
 LOCAL_PROVIDER="" LOCAL_MODEL="" LOCAL_URL="" LOCAL_CTX="" LOCAL_BACKEND=""
 CLOUD_PROVIDER="" CLOUD_MODEL="" CLOUD_LOGIN=0
@@ -337,11 +340,159 @@ machine_setup() {
   exit 0
 }
 
-if [[ -f $MODELS || -f $SETTINGS ]]; then
+# ---------- extension packs: add or remove later ----------
+# record_state: note this run and what .pi/settings.json declares right now, per pack.
+record_state() {
+  local pack defs=""
+  for pack in $PACKS; do defs+="$pack=$(pack_list "$pack")"$'\n'; done
+  PK_PACKS=$defs cfg record-state "$STATE" "$SETTINGS"
+}
+
+pack_status() { # pack_status PACK: 0 not installed, 1 installed, 2 only some of its extensions
+  local pkg have=0 total=0
+  for pkg in $(pack_list "$1"); do
+    total=$((total + 1))
+    if has_pkg "$SETTINGS" "$pkg"; then have=$((have + 1)); fi
+  done
+  if [ "$have" -eq 0 ]; then echo 0; elif [ "$have" -eq "$total" ]; then echo 1; else echo 2; fi
+}
+
+installed_packs() { # comma-separated, for display
+  local pack out=""
+  for pack in $PACKS; do
+    case $(pack_status "$pack") in
+      1) out+=", $pack" ;;
+      2) out+=", $pack ($(t packs_partly))" ;;
+    esac
+  done
+  printf '%s' "${out#, }"
+}
+
+# checklist "Title" ["Last row"]: toggle CL_LABEL/CL_DETAIL rows. CL_NOW holds the current state
+# (0 off, 1 on, 2 partly on) and CL_WANT the wanted one. Returns 1 if the last row was picked.
+checklist() {
+  local title=$1 extra=${2:-} i n=${#CL_LABEL[@]} mark change ans picks x max
+  max=$n; [[ -n $extra ]] && max=$((n + 1))
+  while true; do
+    printf '\n%s%s%s%s\n' "$Q" "$B" "$title" "$N"
+    for ((i = 0; i < n; i++)); do
+      case ${CL_WANT[i]} in 1) mark="[x]" ;; 2) mark="[~]" ;; *) mark="[ ]" ;; esac
+      change=""
+      if [ "${CL_WANT[i]}" -ne "${CL_NOW[i]}" ]; then
+        if [ "${CL_WANT[i]}" -eq 0 ]; then change="  $R- $(t packs_will_remove)$N"; else change="  $G+ $(t packs_will_add)$N"; fi
+      fi
+      printf '    %s%2d%s  %s %s%s\n' "$C" "$((i + 1))" "$N" "$mark" "${CL_LABEL[i]}" "$change"
+      if [[ -n ${CL_DETAIL[i]} ]]; then printf '            %s%s%s\n' "$DIM" "${CL_DETAIL[i]}" "$N"; fi
+    done
+    [[ -n $extra ]] && printf '\n    %s%2d%s  %s\n' "$C" "$max" "$N" "$extra"
+    read -r -p "$P$(t packs_prompt) " ans || die "$(t no_input)"
+    [[ -z $ans ]] && return 0
+    read -r -a picks <<< "${ans//,/ }"
+    for x in ${picks[@]+"${picks[@]}"}; do
+      if ! [[ $x =~ ^[0-9]{1,3}$ ]] || [ "$((10#$x))" -lt 1 ] || [ "$((10#$x))" -gt "$max" ]; then
+        warn "$(t enter_number "$max")"; continue
+      fi
+      i=$((10#$x - 1))
+      [ "$i" -eq "$n" ] && return 1
+      # on <-> off; a partly installed pack cycles: complete it, remove it, leave it alone
+      case ${CL_WANT[i]} in
+        2) CL_WANT[i]=1 ;;
+        1) CL_WANT[i]=0 ;;
+        *) CL_WANT[i]=1; [ "${CL_NOW[i]}" -eq 2 ] && CL_WANT[i]=2 ;;
+      esac
+    done
+  done
+}
+
+want_pkg() { # want_pkg PACKAGE 0|1|2: queue it if that differs from what is installed (2 = leave)
+  if has_pkg "$SETTINGS" "$1"; then [ "$2" -eq 0 ] && TO_REMOVE+=("$1")
+  elif [ "$2" -eq 1 ]; then TO_ADD+=("$1"); fi
+  return 0
+}
+
+apply_changes() { # install TO_ADD, remove TO_REMOVE, record the result, exit
+  local pkg failed=0
+  if [ "$((${#TO_ADD[@]} + ${#TO_REMOVE[@]}))" -eq 0 ]; then ok "$(t packs_no_change)"; printf '\n'; exit 0; fi
+  step "$(t step_changes)"
+  if [ "${#TO_ADD[@]}" -gt 0 ]; then for pkg in "${TO_ADD[@]}"; do info "$G+$N $pkg"; done; fi
+  if [ "${#TO_REMOVE[@]}" -gt 0 ]; then
+    for pkg in "${TO_REMOVE[@]}"; do info "$R-$N $pkg"; done
+    case " ${TO_REMOVE[*]} " in *" cc-safety-net "*|*" @gotgenes/pi-permission-system "*) warn "$(t packs_guard_warn)" ;; esac
+  fi
+  confirm "$(t packs_apply_q)" y || { warn "$(t packs_cancelled)"; printf '\n'; exit 0; }
+  if [ "${#TO_REMOVE[@]}" -gt 0 ]; then "$KIT/scripts/install.sh" remove "$PROJECT" "${TO_REMOVE[@]}" || failed=1; fi
+  if [ "${#TO_ADD[@]}" -gt 0 ]; then
+    "$KIT/scripts/install.sh" add "$PROJECT" "${TO_ADD[@]}" || failed=1
+    for pkg in "${TO_ADD[@]}"; do   # what the packages need besides themselves
+      [[ $DRY_RUN == 1 ]] || has_pkg "$SETTINGS" "$pkg" || continue
+      case $pkg in
+        pi-rtk-optimizer) ensure_rtk ;;
+        @gotgenes/pi-permission-system) "$KIT/scripts/install.sh" permissions "$PROJECT" ;;
+        @gotgenes/pi-subagents) "$KIT/scripts/install.sh" agents "$PROJECT" ;;
+      esac
+    done
+  fi
+  record_state
+  printf '\n'
+  if [[ $DRY_RUN == 1 ]]; then warn "$(t dry_done)"
+  elif [ "$failed" -eq 1 ]; then warn "$(t packs_some_failed)"
+  else ok "$B$(t packs_done)$N"; fi
+  [[ $DRY_RUN == 1 ]] || info "$(t packs_next)"
+  printf '\n'
+  exit "$failed"
+}
+
+expert_mode() { # pick single extensions; starts from the choices made in the pack list (PACK_WANT)
+  local pack pkg want i k=0
+  CL_LABEL=() CL_DETAIL=() CL_NOW=() CL_WANT=()
+  for pack in $PACKS; do
+    for pkg in $(pack_list "$pack"); do
+      if has_pkg "$SETTINGS" "$pkg"; then i=1; else i=0; fi
+      want=${PACK_WANT[k]}; [ "$want" -eq 2 ] && want=$i
+      CL_LABEL+=("$pkg  $DIM($pack)$N") CL_DETAIL+=("") CL_NOW+=("$i") CL_WANT+=("$want")
+    done
+    k=$((k + 1))
+  done
+  checklist "$(t expert_title)"
+  i=0
+  for pack in $PACKS; do
+    for pkg in $(pack_list "$pack"); do want_pkg "$pkg" "${CL_WANT[i]}"; i=$((i + 1)); done
+  done
+  apply_changes
+}
+
+manage_packs() {
+  local pack pkg i
+  TO_ADD=() TO_REMOVE=()
+  step "$(t step_manage)"
+  note "$(t packs_legend)"
+  CL_LABEL=() CL_DETAIL=() CL_NOW=()
+  for pack in $PACKS; do
+    CL_LABEL+=("$pack: $(t "pack_desc_$pack")") CL_DETAIL+=("$(pack_list "$pack" | sed 's/ /, /g')") CL_NOW+=("$(pack_status "$pack")")
+  done
+  CL_WANT=("${CL_NOW[@]}")
+  while ! checklist "$(t packs_title)" "$(t expert_row)"; do
+    printf '\n'
+    warn "$(t expert_warn1)"
+    info "  $(t expert_warn2)"
+    if confirm "$(t expert_q)" n; then PACK_WANT=("${CL_WANT[@]}"); expert_mode; fi
+  done
+  i=0
+  for pack in $PACKS; do
+    for pkg in $(pack_list "$pack"); do want_pkg "$pkg" "${CL_WANT[i]}"; done
+    i=$((i + 1))
+  done
+  apply_changes
+}
+
+if [[ -f $STATE || -f $MODELS || -f $SETTINGS ]]; then
   info ""
   info "$(t existing_setup "$PI_PROJECT")"
-  choose reuse "$(t existing_q)" "$(t existing_use)" "$(t existing_redo)"
-  [ "$reuse" -eq 1 ] && machine_setup
+  if last=$(cfg json-get "$STATE" lastRun 2>/dev/null); then info "$(t state_last "$last")"; fi
+  packs=$(installed_packs)
+  info "$(t packs_now "${packs:-$(t packs_none)}")"
+  choose reuse "$(t existing_q)" "$(t existing_use)" "$(t existing_packs)" "$(t existing_redo)"
+  case $reuse in 1) machine_setup ;; 2) manage_packs ;; esac
 fi
 
 # ---------- 3. models ----------
@@ -581,6 +732,8 @@ for entry in .pi/handoff.md .pi/npm/ .pi/git/ .pi/extensions/pi-permission-syste
     else printf '%s\n' "$entry" >> .gitignore; ok "$(t gitignore_added "$entry")"; fi
   fi
 done
+
+record_state
 
 # ---------- summary ----------
 step "$(t step_checks)"

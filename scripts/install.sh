@@ -9,7 +9,9 @@
 #   ./scripts/install.sh agents [project]           agents/*.md -> .pi/agents/ (@gotgenes/pi-subagents: architect, frontend, ...)
 #   ./scripts/install.sh mcp [project]              config/mcp.json -> .pi/mcp.json (only if absent)
 #   ./scripts/install.sh permissions [project]      auto-mode policy -> .pi/extensions/pi-permission-system/config.json (only if absent)
-#   ./scripts/install.sh packages <tier> [project]  pi install -l the packages in a tier (see tiers below)
+#   ./scripts/install.sh packages <tier> [project]  pi install -l the packages in a tier (tiers: scripts/lib/packs.sh)
+#   ./scripts/install.sh add <project> <pkg...>     pi install -l single packages
+#   ./scripts/install.sh remove <project> <pkg...>  pi remove -l single packages
 #   ./scripts/install.sh all [project]              skills + context + models + extension + agents + mcp (no packages)
 #
 # Set DRY_RUN=1 to print actions without doing them. Messages follow FABEEE_CODE_LANG (en, ja, ko, bn).
@@ -20,14 +22,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=lib/i18n.sh
 source "$ROOT/scripts/lib/i18n.sh"
 set_lang "${FABEEE_CODE_LANG:-en}"
-
-core=(pi-lens cc-safety-net @ssk_dev/rpiv-todo-lean pi-rtk-optimizer)
-tokens=(@sting8k/pi-vcc pi-prefix-stabilizer pi-caveman)
-ondemand=(@narumitw/pi-plan-mode pi-simplify @gotgenes/pi-subagents)
-tuning=(pi-context-view)
-cloud=(pi-cache-optimizer pi-context-diet)
-ab=(pi-hashline-edit-pro)
-auto=(@gotgenes/pi-permission-system)
+# shellcheck source=lib/packs.sh
+source "$ROOT/scripts/lib/packs.sh"
 
 run() {
   if [[ "${DRY_RUN:-0}" == "1" ]]; then echo "+ $*"; else "$@"; fi
@@ -133,23 +129,21 @@ install_permissions() {
 }
 
 install_packages() {
-  local tier="${1:-}" project
-  project=$(project_dir "${2:-}")
-  case "$tier" in
-    core|tokens|ondemand|tuning|cloud|ab|auto) ;;
-    *) say inst_pkg_usage "$0" >&2; exit 2 ;;
-  esac
-  # tier is validated above; eval keeps this working on macOS's bash 3.2 (no namerefs)
-  local pkgs; eval "pkgs=(\"\${${tier}[@]}\")"
+  valid_pack "${1:-}" || { say inst_pkg_usage "$0" >&2; exit 2; }
+  # shellcheck disable=SC2046  # package names have no spaces
+  add_packages "$(project_dir "${2:-}")" $(pack_list "$1")
+}
+
+add_packages() { # add_packages PROJECT PACKAGE...
+  local project=$1 pkg failed=()
+  shift
   say inst_pkg_warn
-  # Replaced subagent package: both register a `subagent` tool, so drop the old one first.
-  if [[ $tier == ondemand ]] && grep -q '"npm:pi-subagents["@]' "$project/.pi/settings.json" 2>/dev/null; then
-    (cd "$project" && run pi remove -l --approve npm:pi-subagents) && say inst_pkg_replaced pi-subagents @gotgenes/pi-subagents
-  fi
-  local failed=()
-  for pkg in "${pkgs[@]}"; do
-    # .pi/settings.json lists packages as "npm:<name>" or "npm:<name>@<version>"
-    if grep -q "\"npm:$pkg[\"@]" "$project/.pi/settings.json" 2>/dev/null; then
+  for pkg in "$@"; do
+    # Replaced subagent package: both register a `subagent` tool, so drop the old one first.
+    if [[ $pkg == @gotgenes/pi-subagents ]] && has_pkg "$project/.pi/settings.json" pi-subagents; then
+      (cd "$project" && run pi remove -l --approve npm:pi-subagents) && say inst_pkg_replaced pi-subagents "$pkg"
+    fi
+    if has_pkg "$project/.pi/settings.json" "$pkg"; then
       say inst_pkg_skip "$pkg"
       continue
     fi
@@ -166,6 +160,22 @@ install_packages() {
   fi
 }
 
+remove_packages() { # remove_packages PROJECT PACKAGE...
+  local project=$1 pkg status=0
+  shift
+  for pkg in "$@"; do
+    has_pkg "$project/.pi/settings.json" "$pkg" || continue
+    if (cd "$project" && run pi remove -l --approve "npm:$pkg") &&
+      { [[ "${DRY_RUN:-0}" == "1" ]] || ! has_pkg "$project/.pi/settings.json" "$pkg"; }; then
+      say inst_pkg_removed "$pkg"
+    else
+      status=1
+      say inst_pkg_failed "$pkg"
+    fi
+  done
+  return $status
+}
+
 case "${1:-}" in
   skills) install_skills "${2:-}" ;;
   context) install_context "${2:-}" ;;
@@ -175,6 +185,9 @@ case "${1:-}" in
   permissions) install_permissions "${2:-}" ;;
   mcp) install_mcp "${2:-}" ;;
   packages) install_packages "${2:-}" "${3:-}" ;;
+  add|remove)
+    [ $# -ge 3 ] || { say inst_pkg_usage "$0" >&2; exit 2; }
+    "$1_packages" "${@:2}" ;;
   all) install_skills "${2:-}"; install_context "${2:-}"; install_models "${2:-}"; install_extension "${2:-}"; install_agents "${2:-}"; install_mcp "${2:-}" ;;
-  *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

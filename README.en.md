@@ -27,6 +27,7 @@ extensions/pi-agents-md.ts  makes pi read .pi/AGENTS.md instead of the root AGEN
 extensions/project-models.ts registers the providers in a project's .pi/models.json (pi only reads models.json globally)
 scripts/setup.sh            guided setup, run from a project folder: writes the whole pi setup into the project
 scripts/lib/pi-config.mjs   JSON/project helper used by setup.sh (backs up every file it changes)
+scripts/lib/packs.sh        which extensions belong to which pack
 scripts/lib/i18n.sh         message loader; catalogs in scripts/lib/lang/{en,ja,ko,bn}.txt
 scripts/lib/check-i18n.mjs  checks the catalogs have the same keys and placeholders (run after editing messages)
 scripts/install.sh          installs skills, the extension, MCP config and package tiers
@@ -71,6 +72,8 @@ pi loads `.pi/` only after you trust the project, so answer yes to its trust pro
 
 In a project that's already set up (for example after a teammate committed it), setup offers **"Use it"**: it only prepares your machine (pi, your own API keys, `probe`, `rtk`) and leaves the project as it is. pi installs the project's packages on first start.
 
+**Changing extensions later.** Run setup again in the project and choose **"Add or remove extension packs"**. Switch packs on or off by number, review the changes, and confirm. The last row, **expert mode**, lets you pick single extensions; it warns you first, because some extensions rely on others in their pack. Setup records each run and the installed packs in `.pi/fabeee-code.json` (commit it). What's actually installed is always read from `.pi/settings.json`.
+
 Otherwise it walks through 7 steps and asks before each change:
 
 1. **Project:** confirms the folder.
@@ -86,7 +89,7 @@ Otherwise it walks through 7 steps and asks before each change:
 
 Every config file it changes is backed up first (`<file>.backup-<timestamp>`), and it's safe to re-run. `--dry-run` asks the same questions but writes nothing.
 
-To install pieces by hand instead, `./scripts/install.sh all <project>` installs the skills, rules, extensions and MCP config into that project, and `./scripts/install.sh packages <tier> <project>` installs one tier (`core`, `tokens`, `ondemand`, `tuning`, `cloud`, `ab`). [config/models.local.example.json](config/models.local.example.json) and [config/settings.json](config/settings.json) are examples you can copy into a project's `.pi/` (gameplan Phase 0–1).
+To install pieces by hand instead, `./scripts/install.sh all <project>` installs the skills, rules, extensions and MCP config into that project, and `./scripts/install.sh packages <tier> <project>` installs one tier (`core`, `auto`, `tokens`, `ondemand`, `tuning`, `cloud`, `ab`). `install.sh add|remove <project> <package…>` handles single extensions. [config/models.local.example.json](config/models.local.example.json) and [config/settings.json](config/settings.json) are examples you can copy into a project's `.pi/` (gameplan Phase 0–1).
 
 ## Skills
 

@@ -27,6 +27,7 @@ extensions/pi-agents-md.ts  pi がルートの AGENTS.md/CLAUDE.md（ほかの�
 extensions/project-models.ts プロジェクトの .pi/models.json のプロバイダーを登録（pi は models.json をグローバルにしか読まないため）
 scripts/setup.sh            対話式セットアップ（プロジェクトフォルダーで実行）: pi の設定一式をプロジェクトに書き込む
 scripts/lib/pi-config.mjs   setup.sh が使う JSON/プロジェクト用ヘルパー（変更するファイルはすべてバックアップ）
+scripts/lib/packs.sh        どの拡張機能がどのパックに入るかの定義
 scripts/lib/i18n.sh         メッセージの読み込み。カタログは scripts/lib/lang/{en,ja,ko,bn}.txt
 scripts/lib/check-i18n.mjs  カタログのキーとプレースホルダーが揃っているかを確認（メッセージ編集後に実行）
 scripts/install.sh          スキル、拡張機能、MCP 設定、パッケージ群をインストール
@@ -71,6 +72,8 @@ pi はプロジェクトを信頼したあとでのみ `.pi/` を読み込みま
 
 すでにセットアップ済みのプロジェクト（チームメンバーがコミットした場合など）では、**「これを使う」**を選べます。プロジェクトには手を加えず、このマシンだけを準備します（pi、自分の API キー、`probe`、`rtk`）。プロジェクトのパッケージは pi の初回起動時にインストールされます。
 
+**あとから拡張機能を変更する。** プロジェクトでセットアップを再実行し、**「拡張機能パックを追加・削除する」**を選びます。番号でパックを切り替え、変更内容を確認してから適用します。一番下の**エキスパートモード**では拡張機能を個別に選べます。同じパックのほかの拡張機能に依存するものがあるため、入る前に警告が出ます。実行した記録とインストール済みのパックは `.pi/fabeee-code.json` に保存されます（コミットしてください）。実際に何が入っているかは、常に `.pi/settings.json` から読み取ります。
+
 それ以外の場合は 7 つのステップを順に進め、変更の前には毎回確認します。
 
 1. **プロジェクト:** 対象フォルダーを確認します。
@@ -86,7 +89,7 @@ pi はプロジェクトを信頼したあとでのみ `.pi/` を読み込みま
 
 変更する設定ファイルは、事前にすべてバックアップします（`<file>.backup-<timestamp>`）。何度実行しても安全です。`--dry-run` を付けると、同じ質問をしたうえで何も書き込みません。
 
-手動で個別にインストールする場合は、`./scripts/install.sh all <project>` でスキル、ルール、拡張機能、MCP 設定をそのプロジェクトに、`./scripts/install.sh packages <tier> <project>` でパッケージ群を 1 つ（`core`、`tokens`、`ondemand`、`tuning`、`cloud`、`ab`）インストールします。[config/models.local.example.json](config/models.local.example.json) と [config/settings.json](config/settings.json) は、プロジェクトの `.pi/` にコピーして使える例です（gameplan の Phase 0〜1）。
+手動で個別にインストールする場合は、`./scripts/install.sh all <project>` でスキル、ルール、拡張機能、MCP 設定をそのプロジェクトに、`./scripts/install.sh packages <tier> <project>` でパッケージ群を 1 つ（`core`、`tokens`、`ondemand`、`tuning`、`cloud`、`ab`、`auto`）インストールします。拡張機能を 1 つずつ扱うには `install.sh add|remove <project> <package…>` を使います。[config/models.local.example.json](config/models.local.example.json) と [config/settings.json](config/settings.json) は、プロジェクトの `.pi/` にコピーして使える例です（gameplan の Phase 0〜1）。
 
 ## スキル
 
