@@ -101,6 +101,8 @@ what_now=どうしますか？
 retry=再試行（先にサーバーを起動してください）
 retry_plain=再試行
 reenter_key=API キーを入力し直す
+other_env=別の環境変数を使う
+change_url=ベース URL を変更する
 type_model=モデル ID を入力する
 model_id_server=サーバー上のモデル ID
 model_required=モデル ID が必要です。
@@ -117,12 +119,15 @@ key_where=%s の API キーをどこに保存しますか？
 key_login=あとで pi の中で /login %s を実行してログインする（キーは pi が保存します）
 key_keychain=macOS キーチェーン（pi がリクエストごとに security コマンドで読み取ります）
 key_env=環境変数 $%s（シェルのプロファイルでご自身で export します）
+key_env_any=環境変数（シェルのプロファイルでご自身で export します）
+env_name_q=キーが入っている環境変数の名前
+env_name_bad=変数名を入力してください。使えるのは英数字と _ だけです（キーそのものではありません）。
 key_dry=%s の API キー（ドライラン: メモリ上にのみ保持）
 key_enter=%s の API キー
 keychain_failed=キーチェーンへの書き込みに失敗しました。
 key_stored=キーをログインキーチェーンに "%s" として保存しました。
 env_set=$%s はこのシェルで設定されています。
-env_unset=$%s が設定されていません。シェルのプロファイルに追加してください: export %s=...
+env_unset=$%s がこのスクリプトから見えません（未設定、または export されていません）。シェルのプロファイルに追加してください: export %s=...
 env_update=新しいキーはこの確認にだけ使います。シェルのプロファイルの $%s も更新してください: export %s=...
 key_paste=今すぐテストする場合はキーを貼り付けてください（メモリ上にのみ保持。Enter でスキップ）
 # model picker

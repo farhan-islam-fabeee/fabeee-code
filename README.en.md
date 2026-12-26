@@ -81,7 +81,7 @@ Otherwise it walks through 7 steps and asks before each change:
 3. **Models:** choose local, cloud or both, saved to `.pi/models.json`.
    - **Local:** oMLX, Ollama, LM Studio, a llama.cpp router, or any OpenAI-compatible server. The script lists the server's models and asks for the context window the server *actually* serves (for oMLX it reads `~/.omlx/settings.json`).
    - **Cloud:** OpenRouter, DeepSeek, Z.ai, Moonshot, the other providers built into pi, or a custom OpenAI-compatible endpoint with prices and cache lifetime.
-   - **API keys:** the macOS Keychain (pi runs `security` on each request), an environment variable, or pi's own `/login`. There's no plain-text option, because the file is shared.
+   - **API keys:** the macOS Keychain (pi runs `security` on each request), an environment variable (any name for your own endpoints), or pi's own `/login`. There's no plain-text option, because the file is shared.
 4. **Settings:** writes `.pi/settings.json` (low thinking by default, codemode, compaction sized to the local window) with the project's default model.
 5. **Kit:** installs the skills into `.pi/skills/`, the `/skills-global` command, the quality gate, and MCP servers in `.pi/mcp.json`: Probe, Context (free local library docs from [Neuledge Context](https://github.com/neuledge/context)), [Obscura](https://github.com/h4ckf0r0day/obscura) (web search through its built-in Keenable integration, plus a local headless browser to read pages), and optionally DeepWiki (free docs for public GitHub repos).
 6. **Packages:** offers each package tier separately and installs with `pi install -l`, so they're declared in `.pi/settings.json`. Every package runs code, so each tier asks first.

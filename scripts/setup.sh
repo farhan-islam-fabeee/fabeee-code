@@ -148,7 +148,29 @@ store_keychain_key() { # store_keychain_key ID: save the key for provider ID; se
   ok "$(t key_stored "$svc")"
 }
 
+# ask_env_name DEFAULT: sets ENV_NAME, the variable that holds the key ($NAME and ${NAME} are fine too).
+ask_env_name() {
+  while true; do
+    ask ENV_NAME "$(t env_name_q)" "$1"
+    ENV_NAME=${ENV_NAME#\$}; ENV_NAME=${ENV_NAME#\{}; ENV_NAME=${ENV_NAME%\}}
+    [[ $ENV_NAME =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] && return
+    warn "$(t env_name_bad)"
+  done
+}
+
+# read_env_key: KEY_VALUE and KEY_REF from the variable ENV_NAME.
+read_env_key() {
+  KEY_VALUE=${!ENV_NAME:-} KEY_REF="\${$ENV_NAME}"
+  if [[ -n $KEY_VALUE ]]; then ok "$(t env_set "$ENV_NAME")"
+  else
+    warn "$(t env_unset "$ENV_NAME" "$ENV_NAME")"
+    ask_secret KEY_VALUE "$(t key_paste)"
+  fi
+}
+
 # pick_key_storage ID ENV_VAR ALLOW_LOGIN
+# ALLOW_LOGIN=1 is a provider built into pi, which only reads its own ENV_VAR; otherwise the
+# variable can have any name and ENV_VAR is just the suggestion.
 # Sets KEY_REF (models.json "apiKey" value, empty = leave pi's default lookup alone),
 # KEY_VALUE (in memory only, used to list models during setup), KEY_KIND and NEED_LOGIN.
 pick_key_storage() {
@@ -156,34 +178,39 @@ pick_key_storage() {
   local labels=() kinds=()
   if [[ $allow_login == 1 ]]; then labels+=("$(t key_login "$id")"); kinds+=(login); fi
   if [[ $(uname) == Darwin ]]; then labels+=("$(t key_keychain)"); kinds+=(keychain); fi
-  labels+=("$(t key_env "$envvar")"); kinds+=(env)
+  if [[ $allow_login == 1 ]]; then labels+=("$(t key_env "$envvar")"); else labels+=("$(t key_env_any)"); fi
+  kinds+=(env)
   choose c "$(t key_where "$id")" "${labels[@]}"
   KEY_REF="" KEY_VALUE="" NEED_LOGIN=0 KEY_KIND=${kinds[$((c - 1))]}
   case $KEY_KIND in
     login) NEED_LOGIN=1 ;;
     keychain) store_keychain_key "$id"; KEY_REF=$(keychain_ref "$id") ;;
     env)
-      if [[ -n ${!envvar:-} ]]; then KEY_VALUE=${!envvar}; ok "$(t env_set "$envvar")"
-      else
-        warn "$(t env_unset "$envvar" "$envvar")"
-        ask_secret KEY_VALUE "$(t key_paste)"
-      fi
-      KEY_REF="\${$envvar}" ;;
+      ENV_NAME=$envvar
+      [[ $allow_login == 1 ]] || ask_env_name "$envvar"
+      read_env_key ;;
   esac
 }
 
-# models_failed ID ENV_VAR RETRY_LABEL: ask what to do after the model list failed.
+# models_failed ID RETRY_LABEL [URL_VAR]: ask what to do after the model list failed.
+# URL_VAR (own endpoints only) names the variable with the base URL, so it can be corrected.
 # Returns 0 to try again (possibly with a new key), 1 to type the model ID instead.
 models_failed() {
-  local r opts=("$3")
-  [[ -n $KEY_KIND ]] && opts+=("$(t reenter_key)")
-  opts+=("$(t type_model)")
+  local r old opts=("$2") acts=(retry)
+  if [[ -n ${3:-} && $KEY_KIND == env ]]; then opts+=("$(t other_env)"); acts+=(env); fi
+  if [[ -n ${3:-} && -z $KEY_KIND ]]; then opts+=("$(t key_env_any)"); acts+=(env); fi   # said "no key", but one is needed
+  if [[ -n $KEY_KIND ]]; then opts+=("$(t reenter_key)"); acts+=(key); fi
+  if [[ -n ${3:-} ]]; then opts+=("$(t change_url)"); acts+=(url); fi
+  opts+=("$(t type_model)"); acts+=(type)
   choose r "$(t what_now)" "${opts[@]}"
-  [ "$r" -eq "${#opts[@]}" ] && return 1
-  if [ "$r" -eq 2 ]; then
-    if [[ $KEY_KIND == keychain ]]; then store_keychain_key "$1"
-    else ask_secret KEY_VALUE "$(t key_enter "$1")"; warn "$(t env_update "$2" "$2")"; fi
-  fi
+  case ${acts[$((r - 1))]} in
+    env) [[ -n $KEY_KIND ]] || ENV_NAME=$(upper_env "$1")
+         KEY_KIND=env; ask_env_name "$ENV_NAME"; read_env_key ;;
+    key) if [[ $KEY_KIND == keychain ]]; then store_keychain_key "$1"
+         else ask_secret KEY_VALUE "$(t key_enter "$1")"; warn "$(t env_update "$ENV_NAME" "$ENV_NAME")"; fi ;;
+    url) old=${!3}; ask "$3" "$(t base_url)" "$old" ;;
+    type) return 1 ;;
+  esac
   return 0
 }
 
@@ -577,8 +604,8 @@ setup_local() {
   while true; do
     info "$(t asking_models "$LOCAL_URL")"
     if ids=$(FABEEE_CODE_KEY="$KEY_VALUE" cfg list-models "$LOCAL_URL" 2>/dev/null); then pick_model model "$ids"; break; fi
-    warn "$(t list_failed)"
-    models_failed "$LOCAL_PROVIDER" "$(upper_env "$LOCAL_PROVIDER")" "$(t retry)" || { ask model "$(t model_id_server)" ""; break; }
+    warn "$(t list_failed)"; info "  $ids"
+    models_failed "$LOCAL_PROVIDER" "$(t retry)" LOCAL_URL || { ask model "$(t model_id_server)" ""; break; }
   done
   [[ -n $model ]] || die "$(t model_required)"
   LOCAL_MODEL="$LOCAL_PROVIDER/$model"
@@ -635,7 +662,7 @@ setup_cloud() {
       ids=$(env "$envvar=$KEY_VALUE" pi --no-approve --list-models "$CLOUD_PROVIDER" 2>/dev/null | awk -v p="$CLOUD_PROVIDER" 'NR > 1 && $1 == p { print $2 }' || true)
       [[ -n $ids ]] && break
       warn "$(t list_failed_url "$CLOUD_PROVIDER")"
-      models_failed "$CLOUD_PROVIDER" "$envvar" "$(t retry_plain)" || break
+      models_failed "$CLOUD_PROVIDER" "$(t retry_plain)" || break
     done
     if [[ -n $ids ]]; then pick_model model "$ids"
     else
@@ -648,8 +675,8 @@ setup_cloud() {
     while true; do
       info "$(t asking_models "$url")"
       if ids=$(FABEEE_CODE_KEY="$KEY_VALUE" cfg list-models "$url" 2>/dev/null); then pick_model model "$ids"; break; fi
-      warn "$(t list_failed_url "$url")"
-      models_failed "$CLOUD_PROVIDER" "$envvar" "$(t retry_plain)" || { ask model "$(t model_id)" ""; break; }
+      warn "$(t list_failed_url "$url")"; info "  $ids"
+      models_failed "$CLOUD_PROVIDER" "$(t retry_plain)" url || { ask model "$(t model_id)" ""; break; }
     done
     [[ -n $model ]] || die "$(t model_required_custom)"
     ask ctx "$(t ctx_q)" "131072"

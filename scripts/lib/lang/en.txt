@@ -101,6 +101,8 @@ what_now=What now?
 retry=Retry (start the server first)
 retry_plain=Retry
 reenter_key=Re-enter the API key
+other_env=Use a different environment variable
+change_url=Change the base URL
 type_model=Type the model ID
 model_id_server=Model ID as the server names it
 model_required=A model ID is required.
@@ -117,12 +119,15 @@ key_where=Where should the API key for %s live?
 key_login=Log in inside pi later with /login %s (pi stores the key itself)
 key_keychain=macOS Keychain (pi reads it with the security command on each request)
 key_env=Environment variable $%s (you export it in your shell profile)
+key_env_any=Environment variable (you export it in your shell profile)
+env_name_q=Name of the environment variable that holds the key
+env_name_bad=Enter a variable name: letters, digits and _ only (not the key itself).
 key_dry=API key for %s (dry run: kept in memory only)
 key_enter=API key for %s
 keychain_failed=Keychain write failed.
 key_stored=Key stored in the login keychain as "%s".
 env_set=$%s is set in this shell.
-env_unset=$%s is not set. Add this to your shell profile: export %s=...
+env_unset=$%s is not visible to this script (not set, or set without export). Add this to your shell profile: export %s=...
 env_update=The new key is only used for this check. Update $%s in your shell profile too: export %s=...
 key_paste=Paste the key to test it now (kept in memory only, Enter to skip)
 # model picker

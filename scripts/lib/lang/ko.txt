@@ -101,6 +101,8 @@ what_now=어떻게 할까요?
 retry=다시 시도 (먼저 서버를 시작하세요)
 retry_plain=다시 시도
 reenter_key=API 키 다시 입력
+other_env=다른 환경 변수 사용
+change_url=기본 URL 변경
 type_model=모델 ID 직접 입력
 model_id_server=서버에서 쓰는 모델 ID
 model_required=모델 ID가 필요합니다.
@@ -117,12 +119,15 @@ key_where=%s API 키를 어디에 둘까요?
 key_login=나중에 pi에서 /login %s로 로그인 (pi가 키를 직접 저장)
 key_keychain=macOS 키체인 (pi가 요청마다 security 명령으로 읽음)
 key_env=환경 변수 $%s (셸 프로필에서 직접 export)
+key_env_any=환경 변수 (셸 프로필에서 직접 export)
+env_name_q=키가 들어 있는 환경 변수 이름
+env_name_bad=변수 이름을 입력하세요. 영문자, 숫자, _만 사용할 수 있습니다 (키 자체가 아닙니다).
 key_dry=%s API 키 (드라이 런: 메모리에만 보관)
 key_enter=%s API 키
 keychain_failed=키체인에 쓰지 못했습니다.
 key_stored=키를 로그인 키체인에 "%s" 항목으로 저장했습니다.
 env_set=이 셸에 $%s 변수가 설정되어 있습니다.
-env_unset=$%s 변수가 설정되어 있지 않습니다. 셸 프로필에 추가하세요: export %s=...
+env_unset=이 스크립트에서 $%s 변수를 볼 수 없습니다 (설정되지 않았거나 export되지 않음). 셸 프로필에 추가하세요: export %s=...
 env_update=새 키는 이번 확인에만 사용됩니다. 셸 프로필의 $%s 변수도 업데이트하세요: export %s=...
 key_paste=지금 테스트하려면 키를 붙여 넣으세요 (메모리에만 보관, Enter로 건너뛰기)
 # model picker

@@ -3,7 +3,7 @@
 //
 //   upsert-provider <models.json>            provider + optional model from PK_* env
 //   has-provider <models.json> <id>          exit 0 if the provider exists
-//   list-models <baseUrl>                    GET <baseUrl>/models (key in FABEEE_CODE_KEY), one id per line
+//   list-models <baseUrl>                    GET <baseUrl>/models (key in FABEEE_CODE_KEY), one id per line; on failure the reason
 //   json-get <file> <dotted.path>            print a value, exit 1 if missing
 //   apply-settings <settings.json> preview|write   pi settings from PK_* env
 //   record-state <state.json> <settings.json>  note the run and the installed packs (PK_PACKS)
@@ -108,11 +108,22 @@ function upsertProvider(file) {
 async function listModels(baseUrl) {
   const headers = {};
   if (env("FABEEE_CODE_KEY")) headers.Authorization = `Bearer ${env("FABEEE_CODE_KEY")}`;
-  const res = await fetch(`${baseUrl.replace(/\/$/, "")}/models`, { headers, signal: AbortSignal.timeout(5000) });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const body = await res.json();
-  const ids = (body.data || body.models || []).map((m) => m.id || m.name).filter(Boolean);
-  if (!ids.length) throw new Error("no models listed");
+  // On failure the reason goes to stdout (exit 1) for setup.sh to show. Never print raw error
+  // messages here: fetch quotes the whole Authorization header when the key has odd characters.
+  const url = `${baseUrl.replace(/\/+$/, "")}/models`;
+  const fail = (reason) => { console.log(`GET ${url}: ${reason}`); process.exitCode = 1; };
+  let res;
+  try {
+    res = await fetch(url, { headers, signal: AbortSignal.timeout(15000) });
+  } catch (err) {
+    return fail(err.cause?.code || (err.name === "TimeoutError" ? "timeout (15 s)" : "invalid URL or API key characters"));
+  }
+  if (!res.ok) return fail(`HTTP ${res.status}`);
+  const body = await res.json().catch(() => null);
+  const list = Array.isArray(body) ? body : body?.data || body?.models;
+  if (!Array.isArray(list)) return fail("HTTP 200, but not a model list");
+  const ids = list.map((m) => m.id || m.name).filter(Boolean);
+  if (!ids.length) return fail("HTTP 200, but the model list is empty");
   console.log(ids.join("\n"));
 }
 
