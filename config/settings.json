@@ -7,9 +7,8 @@
   "codemode": { "mode": "on", "inlineBudget": 1500 },
   "compaction": {
     "enabled": true,
-    "modelOverrides": {
-      "omlx/Qwen3.8-27B-4bit": { "reserveTokens": 8192, "keepRecentTokens": 10000 }
-    }
+    "reserveTokens": 8192,
+    "keepRecentTokens": 10000
   },
   "retry": { "enabled": true, "maxRetries": 2, "provider": { "maxRetries": 0 } },
   "httpIdleTimeoutMs": 600000,

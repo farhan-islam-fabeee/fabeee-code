@@ -11,8 +11,6 @@
           "name": "<Model> (mycloud)",
           "reasoning": true,
           "input": ["text"],
-          "contextWindow": 131072,
-          "maxTokens": 16384,
           "cost": { "input": 0.0, "output": 0.0, "cacheRead": 0.0, "cacheWrite": 0.0 },
           "promptCache": { "short": 300 }
         }

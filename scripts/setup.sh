@@ -214,6 +214,27 @@ models_failed() {
   return 0
 }
 
+# model_limits URL MODEL: context window and max output, as the server reports them.
+# Sets CTX and MAXOUT to what goes into models.json: empty when the server reports the value (the
+# project-models extension reads it live), otherwise what the user types.
+model_limits() {
+  local reported c o
+  reported=$(FABEEE_CODE_KEY="$KEY_VALUE" cfg server-limits "$1" "$2" 2>/dev/null) || reported="- -"
+  read -r c o <<< "$reported"
+  CTX="" MAXOUT=""
+  [[ $c != - ]] && ok "$(t limits_ctx "$c")"
+  [[ $o != - ]] && ok "$(t limits_out "$o")"
+  if [[ $c == - ]]; then
+    warn "$(t limits_no_ctx)"
+    while ! [[ $CTX =~ ^[1-9][0-9]*$ ]]; do ask CTX "$(t ctx_q)" ""; [[ $CTX =~ ^[1-9][0-9]*$ ]] || warn "$(t ctx_number)"; done
+  fi
+  if [[ $o == - ]]; then
+    ask MAXOUT "$(t maxout_q)" ""
+    [[ $MAXOUT =~ ^[1-9][0-9]*$ ]] || MAXOUT=""
+  fi
+  info "$(t limits_live)"
+}
+
 # pick_model VAR "candidates (newline separated)"
 pick_model() {
   local __var=$1 list=$2 filter n
@@ -237,7 +258,7 @@ MODELS="$PI_PROJECT/models.json"
 SETTINGS="$PI_PROJECT/settings.json"
 STATE="$PI_PROJECT/fabeee-code.json"   # written by setup: when it ran and which packs are installed
 USE_LOCAL=0 USE_CLOUD=0
-LOCAL_PROVIDER="" LOCAL_MODEL="" LOCAL_URL="" LOCAL_CTX="" LOCAL_BACKEND=""
+LOCAL_PROVIDER="" LOCAL_MODEL="" LOCAL_URL="" LOCAL_BACKEND=""
 CLOUD_PROVIDER="" CLOUD_MODEL="" CLOUD_LOGIN=0
 INSTALLED_PKGS="" FAILED_TIERS=""
 
@@ -571,7 +592,7 @@ choose mode "$(t mode_q)" "$(t mode_local)" "$(t mode_cloud)" "$(t mode_both)"
 case $mode in 1) USE_LOCAL=1 ;; 2) USE_CLOUD=1 ;; 3) USE_LOCAL=1; USE_CLOUD=1 ;; esac
 
 setup_local() {
-  local b url needs_key="n" ids="" ctx_def=32768 ctx maxout reasoning images model
+  local b url needs_key="n" ids="" reasoning images model
   info ""
   choose b "$(t local_server_q)" "oMLX" "Ollama" "LM Studio" "$(t llama_router)" "$(t other_server)"
   case $b in
@@ -610,26 +631,18 @@ setup_local() {
   [[ -n $model ]] || die "$(t model_required)"
   LOCAL_MODEL="$LOCAL_PROVIDER/$model"
 
-  if [[ $LOCAL_BACKEND == omlx ]] && v=$(cfg json-get "$HOME/.omlx/settings.json" sampling.max_context_window 2>/dev/null); then
-    ctx_def=$v; info "$(t omlx_ctx "$v")"
-  fi
-  warn "$(t ctx_warn)"
-  ask ctx "$(t ctx_q)" "$ctx_def"
-  [[ $ctx =~ ^[0-9]+$ ]] || die "$(t ctx_number)"
-  maxout=$((ctx / 4)); [ "$maxout" -gt 8192 ] && maxout=8192
-  ask maxout "$(t maxout_q)" "$maxout"
+  model_limits "$LOCAL_URL" "$model"
   reasoning=false; confirm "$(t thinking_q)" y && reasoning=true
   images=0; confirm "$(t images_q)" n && images=1
-  LOCAL_CTX=$ctx
 
   PK_ID=$LOCAL_PROVIDER PK_BASE_URL=$LOCAL_URL PK_API_KEY=$KEY_REF PK_MODEL_ID=$model \
-  PK_MODEL_NAME="$model (local)" PK_CONTEXT=$ctx PK_MAX_TOKENS=$maxout PK_REASONING=$reasoning \
+  PK_MODEL_NAME="$model (local)" PK_CONTEXT=$CTX PK_MAX_TOKENS=$MAXOUT PK_REASONING=$reasoning \
   PK_IMAGES=$images PK_CACHE_TTL=3600 cfg upsert-provider "$MODELS"
   ok "$(t local_model "$LOCAL_MODEL")"
 }
 
 setup_cloud() {
-  local c sub envvar ids="" model custom=0 url ctx maxout reasoning ttl
+  local c sub envvar ids="" model custom=0 url reasoning ttl
   info ""
   warn "$(t cloud_warn)"
   choose c "$(t cloud_q)" \
@@ -679,16 +692,15 @@ setup_cloud() {
       models_failed "$CLOUD_PROVIDER" "$(t retry_plain)" url || { ask model "$(t model_id)" ""; break; }
     done
     [[ -n $model ]] || die "$(t model_required_custom)"
-    ask ctx "$(t ctx_q)" "131072"
-    ask maxout "$(t maxout_q)" "16384"
+    model_limits "$url" "$model"
     reasoning=false; confirm "$(t thinking_q)" y && reasoning=true
     info "$(t prices)"
     local pin pout pcr pcw
     ask pin "$(t price_input)" "0"; ask pout "$(t price_output)" "0"
     ask pcr "$(t price_cache_read)" "0"; ask pcw "$(t price_cache_write)" "0"
     ask ttl "$(t cache_ttl_q)" "300"
-    PK_ID=$CLOUD_PROVIDER PK_BASE_URL=$url PK_API_KEY=$KEY_REF PK_MODEL_ID=$model PK_CONTEXT=$ctx \
-    PK_MAX_TOKENS=$maxout PK_REASONING=$reasoning PK_COST="$pin,$pout,$pcr,$pcw" PK_CACHE_TTL=$ttl \
+    PK_ID=$CLOUD_PROVIDER PK_BASE_URL=$url PK_API_KEY=$KEY_REF PK_MODEL_ID=$model PK_CONTEXT=$CTX \
+    PK_MAX_TOKENS=$MAXOUT PK_REASONING=$reasoning PK_COST="$pin,$pout,$pcr,$pcw" PK_CACHE_TTL=$ttl \
     cfg upsert-provider "$MODELS"
   fi
   if [[ -n $model ]]; then
@@ -715,7 +727,7 @@ fi
 ENABLED=""
 [[ -n $LOCAL_MODEL && -n $CLOUD_MODEL ]] && ENABLED="$LOCAL_MODEL,$CLOUD_MODEL"
 
-export PK_DEFAULT=$DEFAULT_MODEL PK_LOCAL_MODEL=$LOCAL_MODEL PK_LOCAL_CTX=$LOCAL_CTX PK_ENABLED_MODELS=$ENABLED
+export PK_DEFAULT=$DEFAULT_MODEL PK_LOCAL_MODEL=$LOCAL_MODEL PK_ENABLED_MODELS=$ENABLED
 info "$(t settings_changes "$SETTINGS")"
 cfg apply-settings "$SETTINGS" preview
 note "$(t settings_note)"

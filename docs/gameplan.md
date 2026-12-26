@@ -30,9 +30,9 @@ Your configs disagree with each other:
 | oMLX `sampling.temperature` | 1.0 | This is too hot for reliable tool calls. Set sampling per model in pi instead. |
 | oMLX `scheduler.chunked_prefill` / `memory.prefill_memory_guard` | false / false | On 24 GB, a long prefill can push the machine into swap, and swap is the worst slowdown there is. |
 
-**0.1 Pick the real context size.** At 4-bit, a 27B model's weights take about 15–16 GB. Start at **32768**. If `memory_pressure` stays green during a long session, try **49152** in oMLX. Then set pi to the **same number**.
+**0.1 Pick the real context size.** At 4-bit, a 27B model's weights take about 15–16 GB. Start at **32768**. If `memory_pressure` stays green during a long session, try **49152** in oMLX. pi reads the number from the server (`extensions/project-models.ts`), so set it only there: `max_context_window` per model, or `max_context_window_policy` as a cap for all. `sampling.max_context_window` is only a fallback; without a cap, oMLX serves and reports the model's native window.
 
-**0.2 Replace `~/.pi/agent/models.json`** (generic template: [`config/models.local.example.json`](../config/models.local.example.json); the oMLX-specific version is below) (pi already keeps `.bak` copies, and you should make one too):
+**0.2 Write the project's `.pi/models.json`, without `contextWindow` or `maxTokens`: the kit's extension fetches both from the server. In the global `~/.pi/agent/models.json`, which the extension doesn't read, you'd have to set them yourself** (generic template: [`config/models.local.example.json`](../config/models.local.example.json); the oMLX-specific version is below) (pi already keeps `.bak` copies, and you should make one too):
 
 ```json
 {
@@ -49,8 +49,6 @@ Your configs disagree with each other:
           "name": "Qwen3.8 27B (local)",
           "reasoning": true,
           "input": ["text", "image"],
-          "contextWindow": 32768,
-          "maxTokens": 8192,
           "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
           "promptCache": { "short": 3600, "long": 86400 },
           "samplingParamsByThinkingLevel": {
@@ -91,9 +89,8 @@ Ready-made: [`config/settings.json`](../config/settings.json).
   "codemode": { "mode": "on", "inlineBudget": 1500 },
   "compaction": {
     "enabled": true,
-    "modelOverrides": {
-      "omlx/Qwen3.8-27B-4bit": { "reserveTokens": 8192, "keepRecentTokens": 10000 }
-    }
+    "reserveTokens": 8192,
+    "keepRecentTokens": 10000
   },
   "retry": { "enabled": true, "maxRetries": 2, "provider": { "maxRetries": 0 } },
   "httpIdleTimeoutMs": 600000,
@@ -404,7 +401,7 @@ alias pid='pi --model deepseek/<model-id>:low'
 
 ### 7.3 A custom OpenAI-compatible provider
 
-Merge this into `~/.pi/agent/models.json` next to `omlx` (full file: [`config/models.cloud.example.json`](../config/models.cloud.example.json)). Costs are **USD per million tokens**, copied from the provider's pricing page. pi uses them for the footer and `/session` cost totals, and for cache-warming decisions.
+Put this in the project's `.pi/models.json` next to `omlx` (full file: [`config/models.cloud.example.json`](../config/models.cloud.example.json)). Costs are **USD per million tokens**, copied from the provider's pricing page. pi uses them for the footer and `/session` cost totals, and for cache-warming decisions.
 
 ```json
 "mycloud": {
@@ -417,8 +414,6 @@ Merge this into `~/.pi/agent/models.json` next to `omlx` (full file: [`config/mo
       "name": "<Model> (mycloud)",
       "reasoning": true,
       "input": ["text"],
-      "contextWindow": 131072,
-      "maxTokens": 16384,
       "cost": { "input": 0.0, "output": 0.0, "cacheRead": 0.0, "cacheWrite": 0.0 },
       "promptCache": { "short": 300 }
     }
@@ -453,7 +448,7 @@ Merge this into `~/.pi/agent/models.json` next to `omlx` (full file: [`config/mo
 
 ## Rollout checklist
 
-- [ ] Phase 0: align context window (pi = oMLX), set maxTokens 8192, fix sampling, turn on chunked prefill and prefill memory guard, set concurrency to 2
+- [ ] Phase 0: cap the context window and max output in oMLX (pi reads them from the server), fix sampling, turn on chunked prefill and prefill memory guard, set concurrency to 2
 - [ ] Phase 1: settings.json (thinking low, +codemode, compaction overrides, timeouts)
 - [ ] Baseline run of 3 tasks
 - [ ] Tier A: pi-lens (errors only), cc-safety-net, rpiv-todo-lean, pi-rtk-optimizer (read compaction off)

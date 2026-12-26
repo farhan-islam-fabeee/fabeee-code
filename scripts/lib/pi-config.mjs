@@ -4,6 +4,7 @@
 //   upsert-provider <models.json>            provider + optional model from PK_* env
 //   has-provider <models.json> <id>          exit 0 if the provider exists
 //   list-models <baseUrl>                    GET <baseUrl>/models (key in FABEEE_CODE_KEY), one id per line; on failure the reason
+//   server-limits <baseUrl> <model>          "<context> <max output>" as the server reports them, - if it doesn't
 //   json-get <file> <dotted.path>            print a value, exit 1 if missing
 //   apply-settings <settings.json> preview|write   pi settings from PK_* env
 //   record-state <state.json> <settings.json>  note the run and the installed packs (PK_PACKS)
@@ -92,10 +93,11 @@ function upsertProvider(file) {
       name: env("PK_MODEL_NAME", modelId),
       reasoning: env("PK_REASONING") === "true",
       input: env("PK_IMAGES") === "1" ? ["text", "image"] : ["text"],
-      contextWindow: Number(env("PK_CONTEXT", "32768")),
-      maxTokens: Number(env("PK_MAX_TOKENS", "8192")),
       cost: { input, output, cacheRead, cacheWrite },
     };
+    // Only for servers that don't report their limits; project-models.ts prefers the server's answer.
+    if (env("PK_CONTEXT")) model.contextWindow = Number(env("PK_CONTEXT"));
+    if (env("PK_MAX_TOKENS")) model.maxTokens = Number(env("PK_MAX_TOKENS"));
     const ttl = Number(env("PK_CACHE_TTL", "0"));
     if (ttl > 0) model.promptCache = { short: ttl };
     const models = (provider.models || []).filter((m) => m.id !== modelId);
@@ -127,6 +129,12 @@ async function listModels(baseUrl) {
   console.log(ids.join("\n"));
 }
 
+async function serverLimits(baseUrl, id) {
+  const { fetchLimits } = await import("../../extensions/project-models.ts");
+  const { context, output } = (await fetchLimits(baseUrl, env("FABEEE_CODE_KEY"), [id], 10000)).get(id) ?? {};
+  console.log(`${context ?? "-"} ${output ?? "-"}`);
+}
+
 function jsonGet(file, dotted) {
   let v = readJson(file);
   for (const key of dotted.split(".")) v = isObj(v) ? v[key] : undefined;
@@ -153,17 +161,9 @@ function settingsPatch() {
   if (enabled) patch.enabledModels = enabled.split(",");
   const local = env("PK_LOCAL_MODEL");
   if (local) {
-    const ctx = Number(env("PK_LOCAL_CTX", "32768"));
     patch.httpIdleTimeoutMs = 600000;
-    patch.compaction = {
-      enabled: true,
-      modelOverrides: {
-        [local]: {
-          reserveTokens: Math.min(16384, Math.floor(ctx / 4)),
-          keepRecentTokens: Math.min(20000, Math.floor(ctx * 0.3)),
-        },
-      },
-    };
+    // Fixed and smaller than pi's defaults (16384/20000), which don't fit a 32k window.
+    patch.compaction = { enabled: true, reserveTokens: 8192, keepRecentTokens: 10000 };
   }
   return patch;
 }
@@ -176,9 +176,17 @@ function flatten(obj, prefix = "") {
 function applySettings(file, mode) {
   const current = readJson(file);
   const next = withSchema(deepMerge(current, settingsPatch()), "https://pi.dev/schemas/settings.schema.json");
+  // Earlier versions derived a per-model override from a typed-in context window.
+  const overrides = { ...next.compaction?.modelOverrides };
+  if (delete overrides[env("PK_LOCAL_MODEL")] && next.compaction?.modelOverrides) {
+    next.compaction = { ...next.compaction, modelOverrides: overrides };
+    if (!Object.keys(overrides).length) delete next.compaction.modelOverrides;
+  }
   if (mode === "preview") {
     const before = new Map(flatten(current));
-    const changes = flatten(next).filter(([k, v]) => k !== "$schema" && before.get(k) !== v);
+    const after = new Map(flatten(next));
+    const changes = [...after].filter(([k, v]) => k !== "$schema" && before.get(k) !== v);
+    for (const k of before.keys()) if (!after.has(k)) changes.push([k, msg("unset")]);
     if (!changes.length) console.log(`    ${msg("noChanges")}`);
     for (const [k, v] of changes) console.log(`    ${k}: ${before.get(k) ?? msg("unset")} -> ${v}`);
     return;
@@ -302,6 +310,7 @@ try {
     case "upsert-provider": upsertProvider(args[0]); break;
     case "has-provider": process.exit(readJson(args[0]).providers?.[args[1]] ? 0 : 1);
     case "list-models": await listModels(args[0]); break;
+    case "server-limits": await serverLimits(args[0], args[1]); break;
     case "json-get": jsonGet(args[0], args[1]); break;
     case "apply-settings": applySettings(args[0], args[1]); break;
     case "key-refs": keyRefs(args[0]); break;
