@@ -80,7 +80,7 @@ next_team=チームメンバーは自分のクローンで同じ 1 行を実行�
 # 3. models
 step_models=3/7 モデル
 mode_q=どのモデルを使いますか？
-mode_local=ローカルサーバーのみ（oMLX、Ollama、LM Studio、llama.cpp など）
+mode_local=ローカルサーバーのみ（oMLX、Ollama、LM Studio、Unsloth Studio、llama.cpp など）
 mode_cloud=クラウドプロバイダーのみ（OpenRouter、DeepSeek、Z.ai、Kimi、OpenAI 互換 API）
 mode_both=両方: 通常はローカル、難しいタスクはクラウド
 local_server_q=どのローカルサーバーを使いますか？
@@ -116,6 +116,10 @@ ctx_number=コンテキストウィンドウには数値を指定してくださ
 maxout_q=1回の応答の最大出力トークン数（個別の上限なしなら Enter）
 thinking_q=このモデルには思考（推論）モードがありますか？
 images_q=画像入力に対応していますか？
+unsloth_key=Unsloth Studio の Settings > API で API キーを作成してください（sk-unsloth- で始まります）。
+unsloth_search_note=Studio は自分でウェブ検索できますが、Studio のモデルでのみ使えます。検索には pi の権限ルールが適用されず、pi のツールとの併用は新しい機能です。
+unsloth_search_q=Studio のウェブ検索を使いますか？
+unsloth_web_note=Studio のウェブ検索が有効です。web パックも入れると、パックの検索は Studio の検索に置き換わります（どちらも名前が web_search のため）。
 local_model=ローカルモデル: %s
 # api keys
 key_where=%s の API キーをどこに保存しますか？

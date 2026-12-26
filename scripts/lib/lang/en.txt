@@ -80,7 +80,7 @@ next_team=Teammates run the same one-liner in their clone and choose "Use it"; p
 # 3. models
 step_models=3/7 Models
 mode_q=Which models will you use?
-mode_local=Local server only (oMLX, Ollama, LM Studio, llama.cpp, other)
+mode_local=Local server only (oMLX, Ollama, LM Studio, Unsloth Studio, llama.cpp, other)
 mode_cloud=Cloud provider only (OpenRouter, DeepSeek, Z.ai, Kimi, any OpenAI-compatible API)
 mode_both=Both: local by default, cloud for hard tasks
 local_server_q=Which local server?
@@ -116,6 +116,10 @@ ctx_number=Context window must be a number.
 maxout_q=Max output tokens per reply (Enter for no separate limit)
 thinking_q=Does the model have a thinking (reasoning) mode?
 images_q=Does it accept images?
+unsloth_key=Create an API key in Unsloth Studio: Settings > API (it starts with sk-unsloth-).
+unsloth_search_note=Studio can search the web itself, but only for its own models. Its searches skip pi's permission rules, and mixing its tools with pi's is new.
+unsloth_search_q=Use Studio's own web search?
+unsloth_web_note=Studio's web search is on. With the web pack too, Studio's search replaces the pack's (both are named web_search).
 local_model=Local model: %s
 # api keys
 key_where=Where should the API key for %s live?

@@ -80,7 +80,7 @@ next_team=টিমের সদস্যরা নিজেদের ক্ল�
 # 3. models
 step_models=3/7 মডেল
 mode_q=কোন মডেল ব্যবহার করবেন?
-mode_local=শুধু লোকাল সার্ভার (oMLX, Ollama, LM Studio, llama.cpp, অন্যান্য)
+mode_local=শুধু লোকাল সার্ভার (oMLX, Ollama, LM Studio, Unsloth Studio, llama.cpp, অন্যান্য)
 mode_cloud=শুধু ক্লাউড প্রোভাইডার (OpenRouter, DeepSeek, Z.ai, Kimi, যেকোনো OpenAI-সামঞ্জস্যপূর্ণ API)
 mode_both=দুটোই: সাধারণত লোকাল, কঠিন কাজে ক্লাউড
 local_server_q=কোন লোকাল সার্ভার?
@@ -116,6 +116,10 @@ ctx_number=কনটেক্সট উইন্ডো অবশ্যই এক
 maxout_q=প্রতি উত্তরে সর্বোচ্চ আউটপুট টোকেন (আলাদা সীমা না থাকলে Enter)
 thinking_q=মডেলটির কি থিংকিং (রিজনিং) মোড আছে?
 images_q=এটি কি ছবি ইনপুট নেয়?
+unsloth_key=Unsloth Studio-র Settings > API থেকে একটি API কী তৈরি করুন (sk-unsloth- দিয়ে শুরু হয়)।
+unsloth_search_note=Studio নিজেই ওয়েব সার্চ করতে পারে, তবে শুধু Studio-র মডেলে। এই সার্চে pi-র অনুমতির নিয়ম খাটে না, আর pi-র টুলের সঙ্গে একসঙ্গে ব্যবহার নতুন সুবিধা।
+unsloth_search_q=Studio-র নিজস্ব ওয়েব সার্চ ব্যবহার করবেন?
+unsloth_web_note=Studio-র ওয়েব সার্চ চালু আছে। web প্যাকও যোগ করলে প্যাকের সার্চের বদলে Studio-র সার্চ চলবে (দুটিরই নাম web_search)।
 local_model=লোকাল মডেল: %s
 # api keys
 key_where=%s-এর API কী কোথায় রাখবেন?

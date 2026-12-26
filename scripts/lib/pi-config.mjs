@@ -100,6 +100,7 @@ function upsertProvider(file) {
     if (env("PK_MAX_TOKENS")) model.maxTokens = Number(env("PK_MAX_TOKENS"));
     const ttl = Number(env("PK_CACHE_TTL", "0"));
     if (ttl > 0) model.promptCache = { short: ttl };
+    if (env("PK_SAMPLING")) model.samplingParams = JSON.parse(env("PK_SAMPLING")); // extra fields for every request
     const models = (provider.models || []).filter((m) => m.id !== modelId);
     provider.models = [...models, model];
   }

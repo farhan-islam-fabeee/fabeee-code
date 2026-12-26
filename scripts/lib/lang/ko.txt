@@ -80,7 +80,7 @@ next_team=팀원은 각자의 클론에서 같은 한 줄을 실행하고 "그�
 # 3. models
 step_models=3/7 모델
 mode_q=어떤 모델을 사용할까요?
-mode_local=로컬 서버만 (oMLX, Ollama, LM Studio, llama.cpp, 기타)
+mode_local=로컬 서버만 (oMLX, Ollama, LM Studio, Unsloth Studio, llama.cpp, 기타)
 mode_cloud=클라우드 제공자만 (OpenRouter, DeepSeek, Z.ai, Kimi, OpenAI 호환 API)
 mode_both=둘 다: 기본은 로컬, 어려운 작업은 클라우드
 local_server_q=어떤 로컬 서버를 사용할까요?
@@ -116,6 +116,10 @@ ctx_number=컨텍스트 윈도우는 숫자여야 합니다.
 maxout_q=응답당 최대 출력 토큰 수 (별도 한도가 없으면 Enter)
 thinking_q=이 모델에 사고(추론) 모드가 있나요?
 images_q=이미지 입력을 지원하나요?
+unsloth_key=Unsloth Studio의 Settings > API에서 API 키를 만드세요 (sk-unsloth-로 시작합니다).
+unsloth_search_note=Studio는 직접 웹 검색을 할 수 있지만 Studio 모델에서만 됩니다. 검색에는 pi의 권한 규칙이 적용되지 않으며, pi 도구와 함께 쓰는 것은 새로운 기능입니다.
+unsloth_search_q=Studio의 웹 검색을 사용할까요?
+unsloth_web_note=Studio의 웹 검색이 켜져 있습니다. web 팩도 설치하면 팩의 검색 대신 Studio의 검색이 쓰입니다 (둘 다 이름이 web_search).
 local_model=로컬 모델: %s
 # api keys
 key_where=%s API 키를 어디에 둘까요?

@@ -259,7 +259,7 @@ MODELS="$PI_PROJECT/models.json"
 SETTINGS="$PI_PROJECT/settings.json"
 STATE="$PI_PROJECT/fabeee-code.json"   # written by setup: when it ran and which packs are installed
 USE_LOCAL=0 USE_CLOUD=0
-LOCAL_PROVIDER="" LOCAL_MODEL="" LOCAL_URL="" LOCAL_BACKEND=""
+LOCAL_PROVIDER="" LOCAL_MODEL="" LOCAL_URL="" LOCAL_BACKEND="" STUDIO_SEARCH=0
 CLOUD_PROVIDER="" CLOUD_MODEL="" CLOUD_LOGIN=0
 INSTALLED_PKGS="" FAILED_TIERS=""
 
@@ -593,14 +593,16 @@ choose mode "$(t mode_q)" "$(t mode_local)" "$(t mode_cloud)" "$(t mode_both)"
 case $mode in 1) USE_LOCAL=1 ;; 2) USE_CLOUD=1 ;; 3) USE_LOCAL=1; USE_CLOUD=1 ;; esac
 
 setup_local() {
-  local b url needs_key="n" ids="" reasoning images model
+  local b url needs_key="n" ids="" reasoning images model sampling=""
   info ""
-  choose b "$(t local_server_q)" "oMLX" "Ollama" "LM Studio" "$(t llama_router)" "$(t other_server)"
+  choose b "$(t local_server_q)" "oMLX" "Ollama" "LM Studio" "Unsloth Studio" "$(t llama_router)" "$(t other_server)"
   case $b in
     1) LOCAL_PROVIDER=omlx url=http://127.0.0.1:8000/v1 needs_key=y LOCAL_BACKEND=omlx ;;
     2) LOCAL_PROVIDER=ollama url=http://127.0.0.1:11434/v1 LOCAL_BACKEND=ollama ;;
     3) LOCAL_PROVIDER=lmstudio url=http://127.0.0.1:1234/v1 LOCAL_BACKEND=lmstudio ;;
-    4) LOCAL_BACKEND=llamacpp
+    4) LOCAL_PROVIDER=unsloth url=http://127.0.0.1:8888/v1 needs_key=y LOCAL_BACKEND=unsloth
+       info "$(t unsloth_key)" ;;
+    5) LOCAL_BACKEND=llamacpp
        info "$(t llama_builtin)"
        info "  llama-server --models-dir ~/models --no-models-autoload --jinja --host 127.0.0.1 --port 9931 -ngl 999 -c 32768"
        ask LOCAL_URL "$(t router_url)" "http://127.0.0.1:9931"
@@ -609,7 +611,7 @@ setup_local() {
        info "$(t llama_next)"
        LOCAL_PROVIDER=llama.cpp
        return ;;
-    5) ask LOCAL_PROVIDER "$(t provider_id)" "local"
+    6) ask LOCAL_PROVIDER "$(t provider_id)" "local"
        url=http://127.0.0.1:8080/v1 LOCAL_BACKEND=other ;;
   esac
   ask LOCAL_URL "$(t base_url)" "$url"
@@ -635,10 +637,18 @@ setup_local() {
   model_limits "$LOCAL_URL" "$model"
   reasoning=false; confirm "$(t thinking_q)" y && reasoning=true
   images=0; confirm "$(t images_q)" n && images=1
+  if [[ $LOCAL_BACKEND == unsloth ]]; then
+    info "$(t unsloth_search_note)"
+    # Only web_search: without the list Studio also runs its own terminal and Python, outside pi's permission rules.
+    # "off": pi can't answer Studio's approval prompts, and Studio refuses the request otherwise.
+    if confirm "$(t unsloth_search_q)" n; then
+      sampling='{"enable_tools":true,"enabled_tools":["web_search"],"permission_mode":"off"}' STUDIO_SEARCH=1
+    fi
+  fi
 
   PK_ID=$LOCAL_PROVIDER PK_BASE_URL=$LOCAL_URL PK_API_KEY=$KEY_REF PK_MODEL_ID=$model \
   PK_MODEL_NAME="$model (local)" PK_CONTEXT=$CTX PK_MAX_TOKENS=$MAXOUT PK_REASONING=$reasoning \
-  PK_IMAGES=$images PK_CACHE_TTL=3600 cfg upsert-provider "$MODELS"
+  PK_IMAGES=$images PK_CACHE_TTL=3600 PK_SAMPLING=$sampling cfg upsert-provider "$MODELS"
   ok "$(t local_model "$LOCAL_MODEL")"
 }
 
@@ -771,7 +781,8 @@ offer_tier core y "$(t tier_core)"
 offer_tier auto y "$(t tier_auto)"
 [[ $INSTALLED_PKGS == *auto* ]] && "$KIT/scripts/install.sh" permissions "$PROJECT"
 offer_tier tokens y "$(t tier_tokens)"
-offer_tier web y "$(t tier_web)"
+if [[ $STUDIO_SEARCH == 1 ]]; then note "$(t unsloth_web_note)"; offer_tier web n "$(t tier_web)"
+else offer_tier web y "$(t tier_web)"; fi
 offer_tier ondemand y "$(t tier_ondemand)"
 # The kit's agents (architect, frontend, backend, unit-tester) run on @gotgenes/pi-subagents from this tier.
 [[ $INSTALLED_PKGS == *ondemand* ]] && "$KIT/scripts/install.sh" agents "$PROJECT"
