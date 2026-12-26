@@ -35,16 +35,8 @@
       "args": [
         "mcp"
       ],
-      "env": {
-        "OBSCURA_WEB_SEARCH": "keenable"
-      },
       "exposure": "deferred",
-      "toolExposure": {
-        "web_search": "direct",
-        "browser_navigate": "direct",
-        "browser_markdown": "direct"
-      },
-      "description": "Web search (Keenable) and a headless browser (Obscura): search, open pages, read them as markdown"
+      "description": "Headless browser (Obscura): open pages that need JavaScript, click, fill forms, take screenshots"
     }
   }
 }

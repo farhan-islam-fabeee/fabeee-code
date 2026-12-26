@@ -4,7 +4,7 @@
   "defaultModel": "Qwen3.8-27B-4bit",
   "defaultThinkingLevel": "low",
   "defaultTools": ["read", "bash", "edit", "write", "+codemode"],
-  "codemode": { "mode": "on", "inlineBudget": 1500 },
+  "codemode": { "mode": "on" },
   "compaction": {
     "enabled": true,
     "reserveTokens": 8192,
@@ -12,6 +12,5 @@
   },
   "retry": { "enabled": true, "maxRetries": 2, "provider": { "maxRetries": 0 } },
   "httpIdleTimeoutMs": 600000,
-  "showCacheMissNotices": true,
-  "enableInstallTelemetry": false
+  "notices": { "cacheMisses": true, "cacheWarming": true, "compactionCosts": true, "reasoningDrops": true }
 }

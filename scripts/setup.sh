@@ -15,6 +15,7 @@ set -euo pipefail
 KIT="$(cd "$(dirname "$0")/.." && pwd)"
 PROJECT="$(pwd)"
 PI_DIR="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
+PI_MIN_MINOR=12   # the kit is tested with pi 1.12
 FABEEE_CODE_STAMP="$(date +%Y%m%d-%H%M%S)"
 # shellcheck source=lib/i18n.sh
 LANG_ARG="${FABEEE_CODE_LANG:-}"   # read before set_lang, which exports FABEEE_CODE_LANG
@@ -311,9 +312,9 @@ elif [[ $DRY_RUN == 0 ]]; then
 fi
 HAVE_PI=0; command -v pi >/dev/null 2>&1 && HAVE_PI=1
 if [[ $HAVE_PI == 1 ]]; then
-  major=$(pi --version 2>/dev/null | cut -d. -f1)
-  if [[ $major =~ ^[0-9]+$ ]] && [ "$major" -lt 1 ]; then
-    warn "$(t pi_too_old "$(pi --version)")"
+  IFS=. read -r major minor _ <<< "$(pi --version 2>/dev/null)"
+  if [[ $major =~ ^[0-9]+$ && $minor =~ ^[0-9]+$ ]] && [ $((major * 1000 + minor)) -lt $((1000 + PI_MIN_MINOR)) ]; then
+    warn "$(t pi_too_old "$major.$minor" "1.$PI_MIN_MINOR")"
     confirm "$(t pi_update_q)" y && run pi update self
   fi
 fi
@@ -346,7 +347,7 @@ ensure_context() {
   else warn "$(t context_later)"; fi
 }
 
-# ---------- obscura (headless browser + web search for the MCP server) ----------
+# ---------- obscura (optional headless browser for the MCP server) ----------
 ensure_obscura() {
   command -v obscura >/dev/null 2>&1 && return
   if ! confirm "$(t obscura_install_q)" y; then warn "$(t obscura_later)"; return; fi
@@ -601,10 +602,10 @@ setup_local() {
     3) LOCAL_PROVIDER=lmstudio url=http://127.0.0.1:1234/v1 LOCAL_BACKEND=lmstudio ;;
     4) LOCAL_BACKEND=llamacpp
        info "$(t llama_builtin)"
-       info "  llama-server --models-dir ~/models --no-models-autoload --jinja --host 127.0.0.1 --port 8080 -ngl 999 -c 32768"
-       ask LOCAL_URL "$(t router_url)" "http://127.0.0.1:8080"
+       info "  llama-server --models-dir ~/models --no-models-autoload --jinja --host 127.0.0.1 --port 9931 -ngl 999 -c 32768"
+       ask LOCAL_URL "$(t router_url)" "http://127.0.0.1:9931"
        if curl -fsS -m 3 "$LOCAL_URL/health" >/dev/null 2>&1; then ok "$(t router_ok)"; else warn "$(t router_no "$LOCAL_URL")"; fi
-       [[ $LOCAL_URL != "http://127.0.0.1:8080" ]] && warn "$(t llama_env "$LOCAL_URL")"
+       [[ $LOCAL_URL != "http://127.0.0.1:9931" ]] && warn "$(t llama_env "$LOCAL_URL")"
        info "$(t llama_next)"
        LOCAL_PROVIDER=llama.cpp
        return ;;
@@ -752,7 +753,7 @@ if confirm "$(t probe_q)" y; then
 fi
 if confirm "$(t context_q)" y; then servers+=(context); ensure_context; fi
 confirm "$(t deepwiki_q)" n && servers+=(deepwiki)
-if confirm "$(t obscura_q)" y; then servers+=(obscura); ensure_obscura; fi
+if confirm "$(t obscura_q)" n; then servers+=(obscura); ensure_obscura; fi
 if [ "${#servers[@]}" -gt 0 ]; then cfg merge-mcp "$PI_PROJECT/mcp.json" "$KIT/config/mcp.json" "${servers[@]}"; fi
 
 # ---------- 6. packages ----------
@@ -770,6 +771,7 @@ offer_tier core y "$(t tier_core)"
 offer_tier auto y "$(t tier_auto)"
 [[ $INSTALLED_PKGS == *auto* ]] && "$KIT/scripts/install.sh" permissions "$PROJECT"
 offer_tier tokens y "$(t tier_tokens)"
+offer_tier web y "$(t tier_web)"
 offer_tier ondemand y "$(t tier_ondemand)"
 # The kit's agents (architect, frontend, backend, unit-tester) run on @gotgenes/pi-subagents from this tier.
 [[ $INSTALLED_PKGS == *ondemand* ]] && "$KIT/scripts/install.sh" agents "$PROJECT"

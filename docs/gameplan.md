@@ -1,7 +1,7 @@
 # Game plan: a local coding agent on pi
 
 **Machine:** M5 Pro, 24 GB unified memory
-**Harness:** pi 1.2.0 (`/opt/homebrew/bin/pi`)
+**Harness:** pi 1.12.0 (first written for 1.2.0)
 **Inference:** oMLX on `127.0.0.1:8000`, serving `Qwen3.8-27B-4bit`
 
 > **Note (2026-10-20):** `scripts/setup.sh` now writes this whole setup into the project (`.pi/models.json`, `.pi/settings.json`, `.pi/mcp.json`, `.pi/extensions/`, `.pi/skills/`, `.pi/AGENTS.md`) so a team shares it through git. The phases below still describe the settings themselves; where they say `~/.pi/agent/…`, the setup script uses the project's `.pi/…` instead.
@@ -86,7 +86,7 @@ Ready-made: [`config/settings.json`](../config/settings.json).
   "defaultModel": "Qwen3.8-27B-4bit",
   "defaultThinkingLevel": "low",
   "defaultTools": ["read", "bash", "edit", "write", "+codemode"],
-  "codemode": { "mode": "on", "inlineBudget": 1500 },
+  "codemode": { "mode": "on" },
   "compaction": {
     "enabled": true,
     "reserveTokens": 8192,
@@ -94,18 +94,17 @@ Ready-made: [`config/settings.json`](../config/settings.json).
   },
   "retry": { "enabled": true, "maxRetries": 2, "provider": { "maxRetries": 0 } },
   "httpIdleTimeoutMs": 600000,
-  "showCacheMissNotices": true,
-  "enableInstallTelemetry": false
+  "notices": { "cacheMisses": true, "cacheWarming": true, "compactionCosts": true, "reasoningDrops": true }
 }
 ```
 
 Why these values:
 - **`defaultThinkingLevel: "low"`**: execute fast, then switch to `high` only for planning or hard bugs. You can also pin a level per model with `modelThinkingLevels`.
 - **`+codemode`**: lets the model batch several tool calls into one script and filter large outputs *before* they enter context. That means fewer turns and less prefill.
-- **`inlineBudget: 1500`**: halves the tokens spent listing tools inline (the default is 3000).
+- **No `codemode.inlineBudget`**: since pi 1.9 the default is 0, and scripts look tools up with `api()` instead.
 - **Compaction overrides**: the defaults (16k reserve plus 20k kept) would trigger almost immediately in a 32k window.
 - **`httpIdleTimeoutMs: 600000`**: a cold prefill of a long local context can exceed the 5-minute default.
-- **`showCacheMissNotices: true`**: turn this on while tuning so you can *see* when something busts the prefix cache. Turn it off later.
+- **`notices`** (pi 1.6.1, replaces `showCacheMissNotices`): turn these on while tuning so you can *see* when something busts the prefix cache. Turn them off later.
 
 Restore keys you already had (like `lastChangelogVersion`) when you merge this in.
 
@@ -162,7 +161,7 @@ Selection rule for a local 27B: **no extra LLM calls** (each one is a slow local
 
 ### Skip for now
 
-- **`pi-mcp-adapter` / `pi-mcp-extension`**: pi 1.2 has **built-in MCP** with codemode/deferred exposure, so these are redundant.
+- **`pi-mcp-adapter` / `pi-mcp-extension`**: pi has **built-in MCP** with codemode/deferred exposure, so these are redundant.
 - **`billion-context`**: a proxy that replaces old message ranges with summaries, and the main model decides when to compress. On a local 27B, that means extra slow model turns, and the rewritten history invalidates oMLX's prefix cache. The `handoff` skill (Phase 3) gets most of the benefit for free.
 - **`pi-rtk`** (mcowger): unpublished from npm in September 2026. Don't run two output filters at once in any case.
 - **`context-mode`** isn't skipped: it's an optional A/B alternative in Phase 4. It keeps tool output out of context rather than rewriting history.
@@ -266,7 +265,7 @@ description: Run the project's checks in fast-to-slow order after editing code.
 
 ---
 
-## Phase 4: MCP servers (built into pi 1.2)
+## Phase 4: MCP servers (built into pi)
 
 pi registers each MCP tool as `mcp__<server>__<tool>`. The **default exposure is `codemode`**, which means the tool is invisible to the prompt until a script searches for it. Keep it that way for most servers. Promote only the one or two tools you use constantly to `direct`.
 
@@ -350,7 +349,7 @@ Don't route normal coding turns between models. Each switch drops the prompt cac
    ```json
    { "packages": [{ "source": "npm:pi-lens", "skills": [] }] }
    ```
-5. When it's stable, turn off `showCacheMissNotices` and pin package versions (`npm:pi-lens@x.y.z`) so an update doesn't silently change behavior.
+5. When it's stable, turn off `notices` and pin package versions (`npm:pi-lens@x.y.z`) so an update doesn't silently change behavior.
 
 ---
 
@@ -430,7 +429,7 @@ Put this in the project's `.pi/models.json` next to `omlx` (full file: [`config/
 |---|---|
 | **Cap the effective context at about 100k**, even when the model offers 256k+, using the `handoff` skill when the footer passes it (or a per-model `contextWindow` override via `modelOverrides` in `models.json`; check the shape in the schema). | Each turn bills the whole context. A fresh session from a 1.5k-token handoff is far cheaper than turns 40–60 at 200k. |
 | `"defaultThinkingLevel": "low"`. Use `:high` (e.g. `--model x:high`) only for planning. | Thinking is billed as output, the most expensive token type. |
-| Keep `"cacheWarming": "streaming"` (the default). Use `"idle"` only if you often pause 5+ minutes mid-task with large contexts. | Warm-ups are billed requests. pi only warms when it estimates at least $0.05 avoided, but the cost adds up. |
+| `cacheWarming` defaults to `"idle"` since pi 1.5.1: caches stay warm for up to 30 minutes between runs. Set `"streaming"` in the global settings to warm only during runs. | Warm-ups are billed requests. pi only warms when it estimates at least $0.05 avoided, but the cost adds up. |
 | **`pi-cache-optimizer`**: Tier C becomes **add**. | Adds a per-session `prompt_cache_key` for OpenAI-compatible routes, keeps the skill list short, warns about proxies that split caches, and shows hit rate in the footer. |
 | **`pi-context-diet`** (default `cold` mode, set `/context-diet ttl` to the provider's TTL): becomes **add**. | Once a long pause has already expired the cache, the next request is uncached anyway. It uses that moment to replace stale tool output with stubs, so the trim costs nothing extra. Don't use `always` mode. |
 | `pi-vcc`, `pi-caveman` (Lite), `pi-rtk-optimizer`, `rpiv-todo-lean`, `pi-prefix-stabilizer` | All worth *more* in the cloud. A stock compaction is a paid call on the whole context, output costs several times more than input, and a stable prefix means cache hits. |
@@ -440,7 +439,7 @@ Put this in the project's `.pi/models.json` next to `omlx` (full file: [`config/
 
 - **Spending cap:** set a credit limit **per API key** in the OpenRouter (or provider) dashboard, and use a separate key for pi.
 - **Privacy:** your code leaves the machine. In OpenRouter's privacy settings, exclude providers that train on or retain prompts, and check the direct provider's data policy before using it on work repos.
-- **Cache hits:** keep `showCacheMissNotices: true` for the first few cloud sessions. On OpenRouter, open a generation on the Activity page and check `cached_tokens` and `cache_discount`. If `cached_tokens` stays at 0 after the second turn, something is changing the prefix (fix it before scaling up), or the model needs `cache_control` that isn't being sent.
+- **Cache hits:** keep `notices.cacheMisses: true` for the first few cloud sessions. On OpenRouter, open a generation on the Activity page and check `cached_tokens` and `cache_discount`. If `cached_tokens` stays at 0 after the second turn, something is changing the prefix (fix it before scaling up), or the model needs `cache_control` that isn't being sent.
 - **Sticky routing:** OpenRouter keeps follow-ups on the same backend only after a cache hit, and drops the pin after 10 idle minutes. Pinning a fixed `provider.order` overrides that, so leave routing on default unless a specific backend is clearly cheaper.
 - **Track it:** `/session` shows session totals. Repeat the Phase 6 test runs on the cloud model and record **$ per task** next to time and pass rate.
 

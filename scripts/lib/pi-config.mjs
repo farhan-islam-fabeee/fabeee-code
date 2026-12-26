@@ -153,9 +153,9 @@ function settingsPatch() {
   Object.assign(patch, {
     defaultThinkingLevel: "low",
     defaultTools: ["read", "bash", "edit", "write", "+codemode"],
-    codemode: { mode: "on", inlineBudget: 1500 },
+    codemode: { mode: "on" },
     retry: { enabled: true, maxRetries: 2, provider: { maxRetries: 0 } },
-    showCacheMissNotices: true,
+    notices: { cacheMisses: true, cacheWarming: true, compactionCosts: true, reasoningDrops: true },
   });
   const enabled = env("PK_ENABLED_MODELS");
   if (enabled) patch.enabledModels = enabled.split(",");
@@ -176,6 +176,9 @@ function flatten(obj, prefix = "") {
 function applySettings(file, mode) {
   const current = readJson(file);
   const next = withSchema(deepMerge(current, settingsPatch()), "https://pi.dev/schemas/settings.schema.json");
+  // Written by earlier versions of the kit; pi 1.6 replaced the first, and 1.9 defaults to a better budget.
+  delete next.showCacheMissNotices;
+  if (next.codemode?.inlineBudget === 1500) delete next.codemode.inlineBudget;
   // Earlier versions derived a per-model override from a typed-in context window.
   const overrides = { ...next.compaction?.modelOverrides };
   if (delete overrides[env("PK_LOCAL_MODEL")] && next.compaction?.modelOverrides) {

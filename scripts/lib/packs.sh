@@ -1,11 +1,12 @@
 # Extension packs, shared by setup.sh and install.sh (bash 3.2 compatible: no associative arrays).
 # To change a pack, edit its array; to add one, also add its name to PACKS and a
 # pack_desc_<name> message to every lang/*.txt.
-PACKS="core auto tokens ondemand cloud tuning ab"
+PACKS="core auto tokens web ondemand cloud tuning ab"
 
 pack_core=(pi-lens cc-safety-net @ssk_dev/rpiv-todo-lean pi-rtk-optimizer)
 pack_auto=(@gotgenes/pi-permission-system)
 pack_tokens=(@sting8k/pi-vcc pi-prefix-stabilizer pi-caveman)
+pack_web=(pi-web-access)
 pack_ondemand=(@narumitw/pi-plan-mode pi-simplify @gotgenes/pi-subagents)
 pack_cloud=(pi-cache-optimizer pi-context-diet)
 pack_tuning=(pi-context-view)

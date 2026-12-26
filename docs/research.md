@@ -1,6 +1,6 @@
 # Research notes
 
-These findings come from pi's docs and pi.dev package pages, read between 2026-10-14 and 2026-10-16 against pi 1.2.0. Package versions and download counts change quickly, so re-check before relying on them. **Pi packages run code. Review the source before installing.**
+These findings come from pi's docs and pi.dev package pages, read between 2026-10-14 and 2026-10-16 against pi 1.2.0; the kit was updated for pi 1.12.0 on 2026-12-26. Package versions and download counts change quickly, so re-check before relying on them. **Pi packages run code. Review the source before installing.**
 
 ## Facts about pi 1.2 that shaped the plan
 
@@ -10,7 +10,7 @@ These findings come from pi's docs and pi.dev package pages, read between 2026-1
 - **Compaction** runs the active model over the old messages. Settings are `compaction.reserveTokens` and `keepRecentTokens`, with per-model overrides. To summarize with a different model you need an extension (`session_before_compact`).
 - **Virtual models** (`pi.registerVirtualModel`) route each request to a physical model. Switching models between turns drops the prompt cache.
 - **Built-in cloud providers** include OpenRouter, DeepSeek, Groq, Cerebras, Fireworks, Together, Mistral, xAI, Z.ai, Moonshot/Kimi, Qwen Token Plan, Vercel AI Gateway, OpenAI, Anthropic and Gemini. Each takes an env var key or `/login`.
-- **Cache warming** (`cacheWarming`) can be `off`, `streaming` (the default) or `idle`. It only fires when pi estimates at least $0.05 of avoided cache-miss cost.
+- **Cache warming** (`cacheWarming`) can be `off`, `streaming` or `idle` (the default since pi 1.5.1). It only fires when pi estimates at least $0.05 of avoided cache-miss cost.
 
 ## Packages
 
@@ -68,7 +68,8 @@ These findings come from pi's docs and pi.dev package pages, read between 2026-1
 | [GitMCP](https://github.com/idosal/git-mcp) | Not adopted | Free. The generic `gitmcp.io/docs` endpoint works for many repos, but it reads the latest docs only (no version selection) and the model must name the right `owner/repo` each call. |
 | [Serena](https://github.com/oraios/serena) | Large repos only | Symbol-level reads and edits. Overlaps pi-lens. |
 | Playwright MCP | Frontend projects only | Set `deferred` exposure in the project config |
-| [Obscura](https://github.com/h4ckf0r0day/obscura) | Adopted (2026-12-15) | Rust headless browser (Apache-2.0, `brew install obscura`, v0.2.9) with a built-in MCP server (`obscura mcp`). Web search through its `web_search` tool, enabled by `OBSCURA_WEB_SEARCH=keenable` (queries go to the Keenable API, rate-limited per IP); pages are opened and read locally (`browser_navigate`, `browser_markdown`). Deferred exposure except `web_search`, `browser_navigate`, `browser_markdown`. |
+| [Obscura](https://github.com/h4ckf0r0day/obscura) | Optional since 2026-12-26 (was the default for web search) | Rust headless browser (Apache-2.0, `brew install obscura`, v0.2.9) with a built-in MCP server (`obscura mcp`). Web search through its `web_search` tool, enabled by `OBSCURA_WEB_SEARCH=keenable` (queries go to the Keenable API, rate-limited per IP); pages are opened and read locally (`browser_navigate`, `browser_markdown`). The kit now uses it only as a browser: deferred exposure, `web_search` off. |
+| [pi-web-access](https://github.com/nicobailon/pi-web-access) | Adopted (2026-12-26) | pi extension (MIT, v0.49.0), not an MCP server: `web_search` (Exa without a key by default, many other providers) and `fetch_content` (pages, PDFs, GitHub). One call per page instead of two, installs with the project. Its config is per person only, and a page can return 30,000 characters. Doesn't run JavaScript locally. |
 | Filesystem, GitHub, memory MCPs | Rejected | They duplicate built-ins or `gh`, or bloat the prompt |
 
 ## Cloud caching (OpenRouter docs, 2026-10-16)
