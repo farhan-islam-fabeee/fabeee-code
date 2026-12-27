@@ -18,6 +18,7 @@ skills-ja/                  スキルの日本語訳（参照用。モデルに�
 config/models.local.example.json  ローカルの OpenAI 互換サーバー（oMLX、Ollama、LM Studio など）用のテンプレート
 config/settings.json        pi の設定: 思考レベル低め、codemode、32k 向けの圧縮設定
 config/permissions.json     pi-permission-system 用の auto モードのポリシー（.pi/extensions/pi-permission-system/config.json にコピー）
+config/classifier.json      auto モードの LLM による判定（任意）の設定と指示
 config/mcp.json             Probe（ローカルのコード検索）、Context（ローカルのライブラリドキュメント）、任意で DeepWiki と Obscura（ブラウザー）
 config/models.cloud.example.json  OpenAI 互換クラウドプロバイダー用のテンプレート
 agents/                     .pi/agents/ にコピーするサブエージェント（@gotgenes/pi-subagents）: architect、frontend、backend、unit-tester
@@ -72,7 +73,7 @@ pi はプロジェクトを信頼したあとでのみ `.pi/` を読み込みま
 
 すでにセットアップ済みのプロジェクト（チームメンバーがコミットした場合など）では、**「これを使う」**を選べます。プロジェクトには手を加えず、このマシンだけを準備します（pi、自分の API キー、`probe`、`rtk`）。プロジェクトのパッケージは pi の初回起動時にインストールされます。
 
-**あとから拡張機能を変更する。** プロジェクトでセットアップを再実行し、**「拡張機能パックを追加・削除する」**を選びます。番号でパックを切り替え、変更内容を確認してから適用します。パックを削除すると、キットがそのために追加したファイル（エージェント、auto モードのルール）も削除します。編集したファイルは一覧で示し、同意した場合だけ削除します。一番下の**エキスパートモード**では拡張機能を個別に選べます。同じパックのほかの拡張機能に依存するものがあるため、入る前に警告が出ます。実行した記録とインストール済みのパックは `.pi/fabeee-code.json` に保存されます（コミットしてください）。実際に何が入っているかは、常に `.pi/settings.json` から読み取ります。
+**あとから拡張機能を変更する。** プロジェクトでセットアップを再実行し、**「拡張機能パックを追加・削除する」**を選びます。番号でパックを切り替え、変更内容を確認してから適用します。パックを削除すると、キットがそのために追加したファイル（エージェント、auto モードのルール、LLM による判定の設定）も削除します。編集したファイルは一覧で示し、同意した場合だけ削除します。一番下の**エキスパートモード**では拡張機能を個別に選べます。同じパックのほかの拡張機能に依存するものがあるため、入る前に警告が出ます。実行した記録とインストール済みのパックは `.pi/fabeee-code.json` に保存されます（コミットしてください）。実際に何が入っているかは、常に `.pi/settings.json` から読み取ります。
 
 それ以外の場合は 7 つのステップを順に進め、変更の前には毎回確認します。
 
@@ -89,7 +90,7 @@ pi はプロジェクトを信頼したあとでのみ `.pi/` を読み込みま
 
 変更する設定ファイルは、事前にすべてバックアップします（`<file>.backup-<timestamp>`）。何度実行しても安全です。`--dry-run` を付けると、同じ質問をしたうえで何も書き込みません。
 
-手動で個別にインストールする場合は、`./scripts/install.sh all <project>` でスキル、ルール、拡張機能、MCP 設定をそのプロジェクトに、`./scripts/install.sh packages <tier> <project>` でパッケージ群を 1 つ（`core`、`tokens`、`web`、`ondemand`、`tuning`、`cloud`、`ab`、`auto`）インストールします。拡張機能を 1 つずつ扱うには `install.sh add|remove <project> <package…>` を使います。[config/models.local.example.json](config/models.local.example.json) と [config/settings.json](config/settings.json) は、プロジェクトの `.pi/` にコピーして使える例です（gameplan の Phase 0〜1）。
+手動で個別にインストールする場合は、`./scripts/install.sh all <project>` でスキル、ルール、拡張機能、MCP 設定をそのプロジェクトに、`./scripts/install.sh packages <tier> <project>` でパッケージ群を 1 つ（`core`、`classifier`、`tokens`、`web`、`ondemand`、`tuning`、`cloud`、`ab`、`auto`）インストールします。拡張機能を 1 つずつ扱うには `install.sh add|remove <project> <package…>` を使います。[config/models.local.example.json](config/models.local.example.json) と [config/settings.json](config/settings.json) は、プロジェクトの `.pi/` にコピーして使える例です（gameplan の Phase 0〜1）。
 
 ## スキル
 
@@ -116,7 +117,13 @@ pi は本来、すべてのコマンドと編集を確認なしで実行しま�
 - **事前に確認:** それ以外すべて。例: Obscura（インストールした場合）のブラウザーでのクリック・入力・フォーム送信・JavaScript の実行、`git push`、rebase/merge/reset、パッケージのインストール、`curl`、デプロイやリリースのスクリプト、`sudo`、プロジェクト外のファイル。
 - **ブロック:** `.env` ファイルと SSH/AWS の認証情報。破壊的なコマンドは `cc-safety-net`（core）が引き続きブロックします。
 
-複合コマンド（`a && b`、パイプ、`$(...)`）は部分ごとに判定されるため、許可されたコマンドにリスクのあるコマンドを紛れ込ませることはできません。ルールは静的で、追加のモデル呼び出しはありません。個人用の上書きは同じフォルダーの `config.local.json`（gitignore 済み）に書きます。pi では `/permission-system` でルールを確認でき、`/permission-system:auto-approve on` でそのセッションの確認をすべて省略できます。
+複合コマンド（`a && b`、パイプ、`$(...)`）は部分ごとに判定されるため、許可されたコマンドにリスクのあるコマンドを紛れ込ませることはできません。ルールは静的で、下記の「LLM による判定」を追加しない限り、追加のモデル呼び出しはありません。個人用の上書きは同じフォルダーの `config.local.json`（gitignore 済み）に書きます。pi では `/permission-system` でルールを確認でき、`/permission-system:auto-approve on` でそのセッションの確認をすべて省略できます。
+
+**LLM による判定（任意、デフォルトはオフ）。** `classifier` パックは [pi-permission-classifier](https://github.com/TacoTakumi/pi-permission-classifier) を追加します。最初に判断するのは、これまでどおり上記のルールです。ルールが「確認」とした操作はモデルに送られ、モデルが許可するか、理由を付けて拒否するか、あなたに判断を任せます。モデルが失敗した場合や 30 秒を超えた場合は、通常の確認が表示されます。
+
+- **必ずあなたが判断するもの:** プロジェクト外へのアクセスと、判定の設定自体の変更。`git push`、デプロイ、破壊的な git コマンド、`sudo` もあなたに任せるようモデルに指示していますが、モデルが指示に従うことが前提です。確実に止めるには、ルールで `deny` にしてください。
+- **コスト:** 判定する操作ごとにモデル呼び出しが 1 回増えます。セッションのモデルに、操作の内容、セッション中のあなたのメッセージ、グローバルとルートの `AGENTS.md`/`CLAUDE.md`（`.pi/AGENTS.md` は除く）が送られます。別のモデルを使うには、`.pi/extensions/pi-permission-classifier/config.json` に `provider` と `model` を設定します（ツール呼び出しに対応したモデルが必要）。`/permission-model` で変わるのは個人の設定だけで、プロジェクトのファイルが優先されます。
+- **指示:** [config/classifier.json](config/classifier.json) は、パッケージのデフォルトの文章（MIT）に、あなたに任せる操作の一覧を加えたものです。
 
 ## エージェント
 

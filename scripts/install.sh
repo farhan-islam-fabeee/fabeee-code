@@ -9,6 +9,7 @@
 #   ./scripts/install.sh agents [project]           agents/*.md -> .pi/agents/ (@gotgenes/pi-subagents: architect, frontend, ...)
 #   ./scripts/install.sh mcp [project]              config/mcp.json -> .pi/mcp.json (only if absent)
 #   ./scripts/install.sh permissions [project]      auto-mode policy -> .pi/extensions/pi-permission-system/config.json (only if absent)
+#   ./scripts/install.sh classifier [project]       LLM review for auto mode -> .pi/extensions/pi-permission-classifier/config.json
 #   ./scripts/install.sh packages <tier> [project]  pi install -l the packages in a tier (tiers: scripts/lib/packs.sh)
 #   ./scripts/install.sh add <project> <pkg...>     pi install -l single packages
 #   ./scripts/install.sh remove <project> <pkg...>  pi remove -l single packages
@@ -128,6 +129,21 @@ install_permissions() {
   say inst_perm_done "$file"
 }
 
+install_classifier() { # the LLM reviewer: its config, plus its entry in the auto-mode rules
+  local project file
+  project=$(project_dir "${1:-}")
+  file="$project/.pi/extensions/pi-permission-classifier/config.json"
+  if [[ -e $file ]]; then say inst_perm_exists "$file"
+  else
+    run mkdir -p "$(dirname "$file")"
+    run cp "$ROOT/config/classifier.json" "$file"
+    say inst_class_done "$file"
+  fi
+  file="$project/.pi/extensions/pi-permission-system/config.json"
+  [[ "${DRY_RUN:-0}" == "1" ]] && { run node "$ROOT/scripts/lib/pi-config.mjs" classifier "$file" on; return; }
+  node "$ROOT/scripts/lib/pi-config.mjs" classifier "$file" on || say inst_class_manual "$file" '"authorizerChain": ["permission-judge"]'
+}
+
 install_packages() {
   valid_pack "${1:-}" || { say inst_pkg_usage "$0" >&2; exit 2; }
   # shellcheck disable=SC2046  # package names have no spaces
@@ -183,11 +199,12 @@ case "${1:-}" in
   extension) install_extension "${2:-}" ;;
   agents) install_agents "${2:-}" ;;
   permissions) install_permissions "${2:-}" ;;
+  classifier) install_classifier "${2:-}" ;;
   mcp) install_mcp "${2:-}" ;;
   packages) install_packages "${2:-}" "${3:-}" ;;
   add|remove)
     [ $# -ge 3 ] || { say inst_pkg_usage "$0" >&2; exit 2; }
     "$1_packages" "${@:2}" ;;
   all) install_skills "${2:-}"; install_context "${2:-}"; install_models "${2:-}"; install_extension "${2:-}"; install_agents "${2:-}"; install_mcp "${2:-}" ;;
-  *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

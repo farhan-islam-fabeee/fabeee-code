@@ -257,6 +257,7 @@ pick_model() {
 PI_PROJECT="$PROJECT/.pi"
 MODELS="$PI_PROJECT/models.json"
 SETTINGS="$PI_PROJECT/settings.json"
+PERMS="$PI_PROJECT/extensions/pi-permission-system/config.json"
 STATE="$PI_PROJECT/fabeee-code.json"   # written by setup: when it ran and which packs are installed
 USE_LOCAL=0 USE_CLOUD=0
 LOCAL_PROVIDER="" LOCAL_MODEL="" LOCAL_URL="" LOCAL_BACKEND="" STUDIO_SEARCH=0
@@ -472,31 +473,43 @@ find_leftovers() {
         f=.pi/extensions/pi-permission-system
         add_leftover "$f/config.json" "$KIT/config/permissions.json"
         add_leftover "$f/config.local.json" /dev/null ;;
+      pi-permission-classifier) add_leftover .pi/extensions/pi-permission-classifier/config.json "$KIT/config/classifier.json" ;;
     esac
   done
 }
 add_leftover() { # add_leftover FILE KIT_COPY
   [[ -f $PROJECT/$1 ]] || return 0
-  if cmp -s "$PROJECT/$1" "$2"; then FILES_KIT+=("$1"); else FILES_EDITED+=("$1"); fi
+  # Ignore the lines install.sh added to the auto-mode rules for the classifier.
+  if grep -vE 'permission-judge|pi-permission-classifier' "$PROJECT/$1" | cmp -s - <(grep -vE 'permission-judge|pi-permission-classifier' "$2"); then FILES_KIT+=("$1"); else FILES_EDITED+=("$1"); fi
 }
 
 remove_leftovers() { # delete FILES_KIT, for packages that are really gone, then empty folders
   local f owner dir
   [ "${#FILES_KIT[@]}" -gt 0 ] || return 0
   for f in "${FILES_KIT[@]}"; do
-    case $f in .pi/agents/*) owner=@gotgenes/pi-subagents ;; *) owner=@gotgenes/pi-permission-system ;; esac
+    case $f in .pi/agents/*) owner=@gotgenes/pi-subagents ;; *pi-permission-classifier/*) owner=pi-permission-classifier ;; *) owner=@gotgenes/pi-permission-system ;; esac
     if [[ $DRY_RUN == 0 ]] && has_pkg "$SETTINGS" "$owner"; then continue; fi
     run rm -f "$PROJECT/$f"
     ok "$(t file_removed "$f")"
   done
-  for dir in .pi/agents .pi/extensions/pi-permission-system; do
+  for dir in .pi/agents .pi/extensions/pi-permission-system .pi/extensions/pi-permission-classifier; do
     [[ $DRY_RUN == 1 ]] || rmdir "$PROJECT/$dir" 2>/dev/null || true
   done
 }
 
 apply_changes() { # install TO_ADD, remove TO_REMOVE, record the result, exit
-  local pkg f failed=0
+  local pkg f i failed=0
   FILES_KIT=() FILES_EDITED=()
+  # The classifier only works through pi-permission-system: they come together and go together.
+  case " ${TO_REMOVE[*]-} " in *" @gotgenes/pi-permission-system "*)
+    case " ${TO_REMOVE[*]} " in *" pi-permission-classifier "*) ;; *) if has_pkg "$SETTINGS" pi-permission-classifier; then TO_REMOVE+=(pi-permission-classifier); fi ;; esac
+    for i in ${TO_ADD[@]+"${!TO_ADD[@]}"}; do if [[ ${TO_ADD[i]} == pi-permission-classifier ]]; then unset "TO_ADD[i]"; fi; done ;;
+  *)
+    case " ${TO_ADD[*]-} " in
+      *" @gotgenes/pi-permission-system "*) ;;
+      *" pi-permission-classifier "*) if ! has_pkg "$SETTINGS" @gotgenes/pi-permission-system; then TO_ADD=(@gotgenes/pi-permission-system "${TO_ADD[@]}"); fi ;;
+    esac ;;
+  esac
   if [ "$((${#TO_ADD[@]} + ${#TO_REMOVE[@]}))" -eq 0 ]; then ok "$(t packs_no_change)"; printf '\n'; exit 0; fi
   step "$(t step_changes)"
   if [ "${#TO_ADD[@]}" -gt 0 ]; then for pkg in "${TO_ADD[@]}"; do info "$G+$N $pkg"; done; fi
@@ -512,7 +525,10 @@ apply_changes() { # install TO_ADD, remove TO_REMOVE, record the result, exit
     if confirm "$(t files_edited_q)" n; then FILES_KIT+=("${FILES_EDITED[@]}"); fi
   fi
   confirm "$(t packs_apply_q)" y || { warn "$(t packs_cancelled)"; printf '\n'; exit 0; }
-  if [ "${#TO_REMOVE[@]}" -gt 0 ]; then "$KIT/scripts/install.sh" remove "$PROJECT" "${TO_REMOVE[@]}" || failed=1; remove_leftovers; fi
+  if [ "${#TO_REMOVE[@]}" -gt 0 ]; then "$KIT/scripts/install.sh" remove "$PROJECT" "${TO_REMOVE[@]}" || failed=1
+    if [[ $DRY_RUN == 0 && -f $PERMS ]] && ! has_pkg "$SETTINGS" pi-permission-classifier; then cfg classifier "$PERMS" off || true; fi
+    remove_leftovers
+  fi
   if [ "${#TO_ADD[@]}" -gt 0 ]; then
     "$KIT/scripts/install.sh" add "$PROJECT" "${TO_ADD[@]}" || failed=1
     for pkg in "${TO_ADD[@]}"; do   # what the packages need besides themselves
@@ -520,6 +536,7 @@ apply_changes() { # install TO_ADD, remove TO_REMOVE, record the result, exit
       case $pkg in
         pi-rtk-optimizer) ensure_rtk ;;
         @gotgenes/pi-permission-system) "$KIT/scripts/install.sh" permissions "$PROJECT" ;;
+        pi-permission-classifier) "$KIT/scripts/install.sh" classifier "$PROJECT" ;;
         @gotgenes/pi-subagents) "$KIT/scripts/install.sh" agents "$PROJECT" ;;
       esac
     done
@@ -779,7 +796,13 @@ offer_tier() { # offer_tier TIER DEFAULT "question"
 offer_tier core y "$(t tier_core)"
 [[ $INSTALLED_PKGS == *core* ]] && ensure_rtk
 offer_tier auto y "$(t tier_auto)"
-[[ $INSTALLED_PKGS == *auto* ]] && "$KIT/scripts/install.sh" permissions "$PROJECT"
+if [[ $INSTALLED_PKGS == *auto* ]]; then
+  "$KIT/scripts/install.sh" permissions "$PROJECT"
+  offer_tier classifier n "$(t tier_classifier)"
+  if [[ $INSTALLED_PKGS == *classifier* ]] && { [[ $DRY_RUN == 1 ]] || has_pkg "$SETTINGS" pi-permission-classifier; }; then
+    "$KIT/scripts/install.sh" classifier "$PROJECT"
+  fi
+fi
 offer_tier tokens y "$(t tier_tokens)"
 if [[ $STUDIO_SEARCH == 1 ]]; then note "$(t unsloth_web_note)"; offer_tier web n "$(t tier_web)"
 else offer_tier web y "$(t tier_web)"; fi
@@ -848,6 +871,7 @@ next "$(t next_mcp)"
 [[ $INSTALLED_PKGS == *core* ]] && next "$(t next_rtk)"
 [[ $INSTALLED_PKGS == *tokens* ]] && next "$(t next_caveman)"
 [[ $INSTALLED_PKGS == *auto* ]] && next "$(t next_auto)"
+[[ $INSTALLED_PKGS == *classifier* ]] && next "$(t next_classifier)"
 next "$(t next_commit)"
 info "   $(t next_team)"
 if [[ $LOCAL_BACKEND == omlx ]]; then

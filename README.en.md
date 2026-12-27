@@ -18,6 +18,7 @@ skills-ja/                  Japanese translations, kept for reference (they cost
 config/models.local.example.json  template for a local OpenAI-compatible server (oMLX, Ollama, LM Studio, …)
 config/settings.json        pi settings: low thinking, codemode, compaction sized for 32k
 config/permissions.json     auto-mode policy for pi-permission-system (copied to .pi/extensions/pi-permission-system/config.json)
+config/classifier.json      settings and instructions for the optional LLM review in auto mode
 config/mcp.json             Probe (local code search), Context (local library docs), DeepWiki and Obscura (browser), both optional
 config/models.cloud.example.json  template for any OpenAI-compatible cloud provider
 agents/                     subagents copied to .pi/agents/ (@gotgenes/pi-subagents): architect, frontend, backend, unit-tester
@@ -72,7 +73,7 @@ pi loads `.pi/` only after you trust the project, so answer yes to its trust pro
 
 In a project that's already set up (for example after a teammate committed it), setup offers **"Use it"**: it only prepares your machine (pi, your own API keys, `probe`, `rtk`) and leaves the project as it is. pi installs the project's packages on first start.
 
-**Changing extensions later.** Run setup again in the project and choose **"Add or remove extension packs"**. Switch packs on or off by number, review the changes, and confirm. Removing a pack also deletes the files the kit added for it (its agents, the auto-mode rules); files you edited are listed and only deleted if you say yes. The last row, **expert mode**, lets you pick single extensions; it warns you first, because some extensions rely on others in their pack. Setup records each run and the installed packs in `.pi/fabeee-code.json` (commit it). What's actually installed is always read from `.pi/settings.json`.
+**Changing extensions later.** Run setup again in the project and choose **"Add or remove extension packs"**. Switch packs on or off by number, review the changes, and confirm. Removing a pack also deletes the files the kit added for it (its agents, the auto-mode rules, the LLM review settings); files you edited are listed and only deleted if you say yes. The last row, **expert mode**, lets you pick single extensions; it warns you first, because some extensions rely on others in their pack. Setup records each run and the installed packs in `.pi/fabeee-code.json` (commit it). What's actually installed is always read from `.pi/settings.json`.
 
 Otherwise it walks through 7 steps and asks before each change:
 
@@ -89,7 +90,7 @@ Otherwise it walks through 7 steps and asks before each change:
 
 Every config file it changes is backed up first (`<file>.backup-<timestamp>`), and it's safe to re-run. `--dry-run` asks the same questions but writes nothing.
 
-To install pieces by hand instead, `./scripts/install.sh all <project>` installs the skills, rules, extensions and MCP config into that project, and `./scripts/install.sh packages <tier> <project>` installs one tier (`core`, `auto`, `tokens`, `web`, `ondemand`, `tuning`, `cloud`, `ab`). `install.sh add|remove <project> <package…>` handles single extensions. [config/models.local.example.json](config/models.local.example.json) and [config/settings.json](config/settings.json) are examples you can copy into a project's `.pi/` (gameplan Phase 0–1).
+To install pieces by hand instead, `./scripts/install.sh all <project>` installs the skills, rules, extensions and MCP config into that project, and `./scripts/install.sh packages <tier> <project>` installs one tier (`core`, `auto`, `classifier`, `tokens`, `web`, `ondemand`, `tuning`, `cloud`, `ab`). `install.sh add|remove <project> <package…>` handles single extensions. [config/models.local.example.json](config/models.local.example.json) and [config/settings.json](config/settings.json) are examples you can copy into a project's `.pi/` (gameplan Phase 0–1).
 
 ## Skills
 
@@ -116,7 +117,13 @@ pi itself runs every command and edit without asking. Setup's **auto** tier adds
 - **Asks first:** everything else, for example clicking, typing, filling forms or running JavaScript in Obscura's browser (if installed), `git push`, rebase/merge/reset, installing packages, `curl`, deploy and release scripts, `sudo`, and anything outside the project.
 - **Blocked:** `.env` files and SSH/AWS credentials. `cc-safety-net` (core tier) still blocks destructive commands.
 
-Each part of a compound command (`a && b`, pipes, `$(...)`) is checked on its own, so an allowed command can't carry a risky one along. Rules are static, with no extra model calls. Put personal overrides in `config.local.json` next to it (gitignored). In pi, `/permission-system` shows the rules, and `/permission-system:auto-approve on` turns off all prompts for the current session.
+Each part of a compound command (`a && b`, pipes, `$(...)`) is checked on its own, so an allowed command can't carry a risky one along. Rules are static, with no extra model calls unless you add the LLM review below. Put personal overrides in `config.local.json` next to it (gitignored). In pi, `/permission-system` shows the rules, and `/permission-system:auto-approve on` turns off all prompts for the current session.
+
+**LLM review (optional, off by default).** The `classifier` pack adds [pi-permission-classifier](https://github.com/TacoTakumi/pi-permission-classifier). The rules above still decide first. Anything they would ask about goes to a model, which allows it, denies it with a reason, or leaves it to you. If the model fails or takes over 30 seconds, you get the normal prompt.
+
+- **Always your decision:** access outside the project, and changes to the reviewer's own settings. The model's instructions also tell it to leave `git push`, deployments, destructive git commands and `sudo` to you, but that relies on the model following them. For a guarantee, use `deny` in the rules.
+- **Cost:** one extra model call per reviewed action, sent to the session's model: the action, your messages in the session, and any global or root `AGENTS.md`/`CLAUDE.md` (not `.pi/AGENTS.md`). To use another model, set `provider` and `model` in `.pi/extensions/pi-permission-classifier/config.json`. It must support tool calls. `/permission-model` only changes your personal settings, which the project file overrides.
+- **Instructions:** [config/classifier.json](config/classifier.json) is the package's default text (MIT) plus the kit's list of actions to leave to you.
 
 ## Agents
 

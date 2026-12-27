@@ -10,6 +10,7 @@
 //   record-state <state.json> <settings.json>  note the run and the installed packs (PK_PACKS)
 //   key-refs <models.json>                   print "<provider>\t<apiKey>" for each provider with a key
 //   merge-mcp <mcp.json> <kit mcp.json> <server...>  add the named servers if missing
+//   classifier <permissions config> on|off   let the LLM classifier review auto mode's questions
 //   detect-check <dir>                       suggest a fast check command
 //   agents-template <dir> <check>            print a starter project AGENTS.md
 import fs from "node:fs";
@@ -306,6 +307,25 @@ function recordState(file, settingsFile) {
   writeJson(file, { firstRun: prev.firstRun || today, lastRun: today, runs: (prev.runs || 0) + 1, packs }, { backup: false });
 }
 
+// Adds or removes these two lines as text, so the rest of the hand-formatted rules stays as it is.
+// The second one stops the agent from rewriting its own reviewer's instructions without asking.
+const CLASSIFIER_LINES = [
+  '  "authorizerChain": ["permission-judge"],\n',
+  '    "path_write": { "*.pi/extensions/pi-permission-classifier/*": "ask" },\n',
+];
+function classifier(file, state) {
+  let text = fs.readFileSync(file, "utf8");
+  const before = text;
+  for (const line of CLASSIFIER_LINES) text = text.replace(line, "");
+  if (state === "on") {
+    const data = JSON.parse(text);
+    if (data.authorizerChain || data.permission?.path_write) throw new Error(`${file} already sets authorizerChain or path_write`);
+    text = text.replace(/^  "permission": \{\n/m, (open) => CLASSIFIER_LINES[0] + open + CLASSIFIER_LINES[1]);
+    if (!JSON.parse(text).authorizerChain) throw new Error(`${file}: unexpected layout`);
+  }
+  if (text !== before) fs.writeFileSync(file, text);
+}
+
 const [cmd, ...args] = process.argv.slice(2);
 try {
   switch (cmd) {
@@ -318,6 +338,7 @@ try {
     case "key-refs": keyRefs(args[0]); break;
     case "record-state": recordState(args[0], args[1]); break;
     case "merge-mcp": mergeMcp(args[0], args[1], args.slice(2)); break;
+    case "classifier": classifier(args[0], args[1]); break;
     case "detect-check": console.log(detectCheck(args[0])); break;
     case "agents-template": agentsTemplate(args[0], args[1] || ""); break;
     default: throw new Error(`unknown command: ${cmd}`);
