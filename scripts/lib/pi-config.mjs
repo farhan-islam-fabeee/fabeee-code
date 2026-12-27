@@ -27,8 +27,6 @@ const MESSAGES = {
         noChanges: "（変更なし）", unset: "（未設定）", keptMcp: "既存の MCP サーバーを維持", addedMcp: "MCP サーバーを追加" },
   ko: { unchanged: "변경 없음", dryWrite: "[드라이 런] 쓸 내용", backup: "백업", wrote: "저장함",
         noChanges: "(변경 없음)", unset: "(설정 안 됨)", keptMcp: "기존 MCP 서버 유지", addedMcp: "MCP 서버 추가" },
-  bn: { unchanged: "অপরিবর্তিত", dryWrite: "[ড্রাই রান] যা লেখা হবে", backup: "ব্যাকআপ", wrote: "লেখা হয়েছে",
-        noChanges: "(কোনো পরিবর্তন নেই)", unset: "(সেট করা নেই)", keptMcp: "বিদ্যমান MCP সার্ভার রাখা হয়েছে", addedMcp: "MCP সার্ভার যোগ করা হয়েছে" },
 };
 const msg = (key) => (MESSAGES[env("FABEEE_CODE_LANG")] || MESSAGES.en)[key];
 

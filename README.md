@@ -28,7 +28,7 @@ extensions/project-models.ts プロジェクトの .pi/models.json のプロバ�
 scripts/setup.sh            対話式セットアップ（プロジェクトフォルダーで実行）: pi の設定一式をプロジェクトに書き込む
 scripts/lib/pi-config.mjs   setup.sh が使う JSON/プロジェクト用ヘルパー（変更するファイルはすべてバックアップ）
 scripts/lib/packs.sh        どの拡張機能がどのパックに入るかの定義
-scripts/lib/i18n.sh         メッセージの読み込み。カタログは scripts/lib/lang/{en,ja,ko,bn}.txt
+scripts/lib/i18n.sh         メッセージの読み込み。カタログは scripts/lib/lang/{en,ja,ko}.txt
 scripts/lib/check-i18n.mjs  カタログのキーとプレースホルダーが揃っているかを確認（メッセージ編集後に実行）
 scripts/install.sh          スキル、拡張機能、MCP 設定、パッケージ群をインストール
 scripts/count_tokens.py     skills/ と skills-ja/ のトークン数を複数のトークナイザーで比較（HF tokenizer.json、OpenAI o200k、Kimi）
@@ -56,7 +56,7 @@ less bootstrap.sh && bash bootstrap.sh
 
 リポジトリをクローン済みなら、プロジェクトのフォルダーから `scripts/setup.sh` を直接実行することもできます。
 
-最初に表示言語（English、日本語、한국어、বাংলা）を尋ねます。既定値はシステムのロケールで決まり、`--lang=ja`（または `FABEEE_CODE_LANG=ja`）を指定すると質問を省略できます。
+最初に表示言語（English、日本語、한국어）を尋ねます。既定値はシステムのロケールで決まり、`--lang=ja`（または `FABEEE_CODE_LANG=ja`）を指定すると質問を省略できます。
 
 **設定はすべてプロジェクトに書き込みます。** 一度コミットすれば、チーム全員が同じセットアップを使えます。`~/.pi/agent` には、各マシンで pi 自体が必要とするもの以外は書き込みません。
 

@@ -14,7 +14,7 @@
 #   ./scripts/install.sh remove <project> <pkg...>  pi remove -l single packages
 #   ./scripts/install.sh all [project]              skills + context + models + extension + agents + mcp (no packages)
 #
-# Set DRY_RUN=1 to print actions without doing them. Messages follow FABEEE_CODE_LANG (en, ja, ko, bn).
+# Set DRY_RUN=1 to print actions without doing them. Messages follow FABEEE_CODE_LANG (en, ja, ko).
 
 set -euo pipefail
 

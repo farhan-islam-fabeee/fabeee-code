@@ -4,7 +4,7 @@
 # translation falls back to English.
 
 I18N_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lang"
-I18N_CODES="en ja ko bn"
+I18N_CODES="en ja ko"
 
 load_catalog() {
   local file="$I18N_DIR/$1.txt" line
@@ -38,24 +38,23 @@ detect_lang() {
   case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
     ja*) echo ja ;;
     ko*) echo ko ;;
-    bn*) echo bn ;;
     *) echo en ;;
   esac
 }
 
-# choose_language: ask once, in all four languages, then load that catalog.
+# choose_language: ask once, in all three languages, then load that catalog.
 choose_language() {
-  local codes=(en ja ko bn) def i=1 ans=""
+  local codes=(en ja ko) def i=1 ans=""
   def=$(detect_lang)
   for c in "${codes[@]}"; do [[ $c == "$def" ]] && break; i=$((i + 1)); done
   local c="${C:-}" b="${B:-}" d="${DIM:-}" n="${N:-}"
-  printf '\n  %s?%s %sLanguage / 言語 / 언어 / ভাষা%s\n' "$c" "$n" "$b" "$n"
-  printf '    %s1%s  English\n    %s2%s  日本語\n    %s3%s  한국어\n    %s4%s  বাংলা\n' "$c" "$n" "$c" "$n" "$c" "$n" "$c" "$n"
+  printf '\n  %s?%s %sLanguage / 言語 / 언어%s\n' "$c" "$n" "$b" "$n"
+  printf '    %s1%s  English\n    %s2%s  日本語\n    %s3%s  한국어\n' "$c" "$n" "$c" "$n" "$c" "$n"
   while true; do
-    read -r -p "  ${c}›${n} 1-4 ${d}[$i]${n}: " ans || exit 1
+    read -r -p "  ${c}›${n} 1-3 ${d}[$i]${n}: " ans || exit 1
     ans=${ans:-$i}
-    if [[ $ans =~ ^[1-4]$ ]]; then break; fi
-    printf '%s\n' "1-4"
+    if [[ $ans =~ ^[1-3]$ ]]; then break; fi
+    printf '%s\n' "1-3"
   done
   set_lang "${codes[$((ans - 1))]}"
 }

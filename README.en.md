@@ -28,7 +28,7 @@ extensions/project-models.ts registers the providers in a project's .pi/models.j
 scripts/setup.sh            guided setup, run from a project folder: writes the whole pi setup into the project
 scripts/lib/pi-config.mjs   JSON/project helper used by setup.sh (backs up every file it changes)
 scripts/lib/packs.sh        which extensions belong to which pack
-scripts/lib/i18n.sh         message loader; catalogs in scripts/lib/lang/{en,ja,ko,bn}.txt
+scripts/lib/i18n.sh         message loader; catalogs in scripts/lib/lang/{en,ja,ko}.txt
 scripts/lib/check-i18n.mjs  checks the catalogs have the same keys and placeholders (run after editing messages)
 scripts/install.sh          installs skills, the extension, MCP config and package tiers
 scripts/count_tokens.py     compares token counts of skills/ vs skills-ja/ across tokenizers (HF tokenizer.json, OpenAI o200k, Kimi)
@@ -56,7 +56,7 @@ less bootstrap.sh && bash bootstrap.sh
 
 If you've cloned the repo, you can also run `scripts/setup.sh` from your project folder directly.
 
-It first asks for a display language: English, 日本語, 한국어 or বাংলা. Your system locale sets the default, and `--lang=ja` (or `FABEEE_CODE_LANG=ja`) skips the question.
+It first asks for a display language: English, 日本語 or 한국어. Your system locale sets the default, and `--lang=ja` (or `FABEEE_CODE_LANG=ja`) skips the question.
 
 **Everything is written into the project**, so you commit it once and the whole team gets the same setup. Nothing goes into `~/.pi/agent` except what pi itself needs on each machine.
 

@@ -19,29 +19,28 @@ main() {
   local dir="${FABEEE_CODE_HOME:-$HOME/.fabeee-code}"
   local lang="${FABEEE_CODE_LANG:-}"
   if [[ -z $lang ]]; then
-    case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in ja*) lang=ja ;; ko*) lang=ko ;; bn*) lang=bn ;; *) lang=en ;; esac
+    case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in ja*) lang=ja ;; ko*) lang=ko ;; *) lang=en ;; esac
   fi
 
   msg() { # msg KEY ARG
-    local en ja ko bn
+    local en ja ko
     case $1 in
       clone)  en="Downloading fabeee-code to %s ..."; ja="fabeee-code を %s にダウンロードしています..."
-              ko="fabeee-code를 %s에 내려받는 중..."; bn="fabeee-code %s-এ ডাউনলোড হচ্ছে ..." ;;
+              ko="fabeee-code를 %s에 내려받는 중..." ;;
       update) en="Updating fabeee-code in %s ..."; ja="%s の fabeee-code を更新しています..."
-              ko="%s의 fabeee-code를 업데이트하는 중..."; bn="%s-এ fabeee-code আপডেট হচ্ছে ..." ;;
+              ko="%s의 fabeee-code를 업데이트하는 중..." ;;
       dirty)  en="%s has local changes; using it as is."; ja="%s にローカルの変更があるため、そのまま使います。"
-              ko="%s에 로컬 변경 사항이 있어 그대로 사용합니다."; bn="%s-এ লোকাল পরিবর্তন আছে; যেমন আছে তেমনই ব্যবহার করা হচ্ছে।" ;;
+              ko="%s에 로컬 변경 사항이 있어 그대로 사용합니다." ;;
       notkit) en="%s exists but isn't a fabeee-code folder. Set FABEEE_CODE_HOME to another path."
               ja="%s は存在しますが fabeee-code のフォルダーではありません。FABEEE_CODE_HOME で別の場所を指定してください。"
-              ko="%s 폴더가 있지만 fabeee-code 폴더가 아닙니다. FABEEE_CODE_HOME으로 다른 경로를 지정하세요."
-              bn="%s আছে, কিন্তু এটি fabeee-code ফোল্ডার নয়। FABEEE_CODE_HOME দিয়ে অন্য পথ দিন।" ;;
+              ko="%s 폴더가 있지만 fabeee-code 폴더가 아닙니다. FABEEE_CODE_HOME으로 다른 경로를 지정하세요." ;;
       tools)  en="Needs git, or curl and tar."; ja="git、または curl と tar が必要です。"
-              ko="git 또는 curl과 tar가 필요합니다."; bn="git, অথবা curl ও tar প্রয়োজন।" ;;
+              ko="git 또는 curl과 tar가 필요합니다." ;;
       start)  en="Starting setup in %s"; ja="%s でセットアップを開始します"
-              ko="%s에서 설정을 시작합니다"; bn="%s-এ সেটআপ শুরু হচ্ছে" ;;
+              ko="%s에서 설정을 시작합니다" ;;
     esac
     local fmt
-    case $lang in ja) fmt=$ja ;; ko) fmt=$ko ;; bn) fmt=$bn ;; *) fmt=$en ;; esac
+    case $lang in ja) fmt=$ja ;; ko) fmt=$ko ;; *) fmt=$en ;; esac
     printf -- "$fmt\n" "${2:-}"
   }
   die() { msg "$@" >&2; exit 1; }

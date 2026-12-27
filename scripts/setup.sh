@@ -2,9 +2,9 @@
 # Set up pi with fabeee-code for the project in the current directory.
 #
 #   cd /path/to/your-project
-#   /path/to/fabeee-code/scripts/setup.sh [--dry-run] [--lang=en|ja|ko|bn]
+#   /path/to/fabeee-code/scripts/setup.sh [--dry-run] [--lang=en|ja|ko]
 #
-# Asks for a display language first (English, Japanese, Korean or Bengali; skip the question
+# Asks for a display language first (English, Japanese or Korean; skip the question
 # with --lang or FABEEE_CODE_LANG). Then installs pi if missing, configures a local server, a cloud
 # provider or both, installs the kit (skills, global AGENTS.md, quality gate, MCP servers,
 # packages you pick) and prepares the project (.pi/check, starter AGENTS.md, .gitignore).
